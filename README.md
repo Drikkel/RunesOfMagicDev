@@ -66,7 +66,7 @@ flowchart LR
 
 | What gets installed | Where |
 |---|---|
-| Game client, servers, monitor, database backups | `C:\Runewaker` (you can change this on the first page) |
+| Game client, servers, monitor, database backups | `C:\Runewaker` (you can change this on the first page, any folder works) |
 | Source code, editors, tools, SQL scripts, documentation | `C:\RunesOfMagicDev` |
 
 <p align="center">
@@ -84,7 +84,12 @@ flowchart LR
 - If a step fails, fix the cause and click **Try again**. Finished steps are detected and skipped.
 - If Windows needs a restart, the installer asks for it and continues by itself after the reboot.
 - **Settings page:** project name (shown in the server list, the window title and the monitor), development or public server, LAN/internet play with automatic firewall rule. Under *Advanced* you can use an existing SQL Server.
-- **Unattended mode** for scripts: `ServerInstall.exe --unattended --account NAME --password PW`, with a small progress window that shows the percentage.
+- **SQL Server Management Studio** can be installed along with it (one tick on the settings page, off by default). You do not need it: **Object Søul** edits all game data. SSMS is for working with tables and SQL directly.
+- **Any game folder works**, also one with spaces like `C:\Games\My Server`: the server paths of the controller follow the folder you choose.
+- **Details** shows every command and its output live, including each action of the SQL Server setup, so you always see what is happening.
+- **Unattended mode** for scripts: `ServerInstall.exe --unattended --account NAME --password PW [--ssms]`, with a small progress window that shows the percentage.
+- **Check a package without installing:** `ServerInstall.exe --test-unpack C:\SomeTestFolder` unpacks into that folder and compares every file byte for byte. Nothing else on the PC is touched.
+- Tested end to end on a fresh Windows 11 PC: install, all servers online, client in game.
 - Full details: [Quick setup](DOCUMENTATION.md#quick-setup-serverinstallexe). Manual setup step by step: [Part 1](DOCUMENTATION.md#part-1--setup-guide).
 
 </details>
@@ -261,7 +266,7 @@ Server GM commands are typed as `/gm ? <command>`; `/gm ? help` lists them. Afte
 
 ### 🖥 Server and pipeline tools
 - **Radiant Arcana Monitor:** a modern server monitor that starts all zones in parallel, ready in about 10 s ([3.5](DOCUMENTATION.md#35-radiant-arcana-monitor-and-ra-server-controller))
-- **RA Server Controller:** fixed stop and kill handling ([3.5](DOCUMENTATION.md#35-radiant-arcana-monitor-and-ra-server-controller))
+- **RA Server Controller:** fixed stop and kill handling; servers also start from folders with spaces ([3.5](DOCUMENTATION.md#35-radiant-arcana-monitor-and-ra-server-controller))
 - **HD texture pipeline:** Real-ESRGAN upscaling of whole zones, resumable, with before/after sheets ([3.4](DOCUMENTATION.md#34-hd-texture-pipeline))
 - **ServerInstall:** the one-click installer and package builder ([Quick setup](DOCUMENTATION.md#quick-setup-serverinstallexe))
 - Converters, FDB extractor, UI generator ([3.6](DOCUMENTATION.md#36-smaller-tools))
