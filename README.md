@@ -51,10 +51,28 @@ flowchart LR
     G --> H["🎮 Shortcuts<br/>ready to play"]
 ```
 
+<table>
+<tr>
+<td width="50%" align="center">
+<img src="docs/installer-unpack.png" alt="ServerInstall unpacking the game files" width="100%"><br>
+<sub><b>1 · Game files</b>: every part is checked, then game and source are unpacked, with live progress</sub>
+</td>
+<td width="50%" align="center">
+<img src="docs/installer-steps.png" alt="ServerInstall working through the setup steps" width="100%"><br>
+<sub><b>2 · Setup</b>: runtimes, SQL Server, databases, configuration and account, one step after another</sub>
+</td>
+</tr>
+</table>
+
 | What gets installed | Where |
 |---|---|
 | Game client, servers, monitor, database backups | `C:\Runewaker` (you can change this on the first page) |
 | Source code, editors, tools, SQL scripts, documentation | `C:\RunesOfMagicDev` |
+
+<p align="center">
+<img src="docs/installed-folders.png" alt="The two folders after the installation: RunesOfMagicDev and Runewaker" width="480"><br>
+<sub>After the install: two folders, everything in place.</sub>
+</p>
 
 **After the installer:** open **Radiant Arcana Monitor** from the desktop, click **Server starten**, wait about 10 seconds, start the client and log in. You are a GM with full rights.
 
