@@ -94,6 +94,31 @@ flowchart LR
 
 </details>
 
+### 🧯 Already have a Runes of Magic dev setup on this PC?
+
+> [!WARNING]
+> The installer is made for a **clean PC**. On a PC that already runs a dev setup it **reuses** what is there:
+>
+> - It **overwrites** files in the game folder you choose and in **`C:\RunesOfMagicDev`** (fixed path) without asking. Your own changes to sources, tools or configs in these folders are lost.
+> - It uses your **existing SQL Server** (default instance). If game databases are already there, it **asks** before replacing them, but it does **not** make a backup first.
+> - It gives the SQL logins **`romuser`** and **`UserEdit`** **new passwords**. Even if you keep your databases, your old setup can no longer log in to them until you enter the new passwords there.
+> - It moves the **RA Server Controller service** to the new folder. Both setups use the same ports, so only one can run at a time.
+
+**Best option:** install on a second PC or in a virtual machine (Hyper-V is built into Windows 10/11 Pro). Your setup stays exactly as it is.
+
+**On the same PC, do this first:**
+
+1. **Stop all servers** in the monitor and close the client, the editors and SQL Server Management Studio.
+2. **Back up your databases:** in SSMS right-click each database → *Tasks* → *Back Up…*. Do this for `ROM_Account`, `ROM_World`, `ROM_World_BG`, `ROM_WorldLog`, `ROM_WorldLog_BG`, `ROM_GlobalDB`, `ROM_ImportDB` and `ObjectData`.
+3. **Rename your developer folder**, for example `C:\RunesOfMagicDev` → `C:\RunesOfMagicDev-old`. The installer always writes to `C:\RunesOfMagicDev`.
+4. **Choose a new game folder** on the first page, for example `C:\Runewaker-new`. Your old game folder is not touched.
+5. When the installer asks **"Replace the databases?"**, answer **No** to keep your data, or **Yes** for fresh databases (only after step 2).
+
+**Afterwards:**
+
+- The new passwords are in `<new game folder>\Server\ServerInstall-Passwords.txt`. To start your **old** setup again, encode the new `romuser` password with `C:\RunesOfMagicDev\Tools\PasswordEncode.exe` and enter it in your old `Server\Global.ini` and `ServerBG\Global.ini` ([details](DOCUMENTATION.md#quick-setup-serverinstallexe)).
+- To move the controller service back to your old folder, run `uninstall.bat` in the new `RA Server Controller` folder, then `install.bat` in the old one (both as administrator).
+
 ### 🖥 Requirements
 
 | | |
