@@ -94,6 +94,39 @@ Good to know:
 - **Testing a package without installing:** `ServerInstall.exe --test-unpack TARGET --package DIR [--game-source C:\Runewaker] [--dev-source C:\RunesOfMagicDev]` checks the volumes, unpacks everything into `TARGET\Runewaker` and `TARGET\RunesOfMagicDev`, and compares each file byte for byte with the originals. It installs nothing (no SQL, no service, no shortcuts), refuses a TARGET that already holds these folders, and writes `TARGET\PackageTest.log`. Files changed after packing are listed as "changed since packing (OK)"; any real difference, missing file or private file in the package (password files, logs, caches, `*.pdb`) makes it fail. Checking, unpacking and comparing run in parallel.
 - **Building the package:** `ServerInstall.exe --pack C:\Runewaker OUTDIR --volume-mb 1900 --add C:\RunesOfMagicDev\SQL\databases_extended=Setup\Databases --add C:\RunesOfMagicDev=@dev --exclude-file C:\RunesOfMagicDev\SourceCodeVS2019\Tools\ServerInstall\package-excludes.txt` writes `Game.001…` and `Game.manifest` into OUTDIR (1900 MB volumes stay under the 2 GB limit for GitHub release files; progress in `OUTDIR\pack.log`, delete it before sharing); then copy `ServerInstall.exe` next to them. `--add FOLDER=TARGET` adds a folder under TARGET in the archive; the target `@dev` means the developer folder. `package-excludes.txt` lists what stays out, one pattern per line (`#` starts a comment): logs, caches and machine-specific files of the game folder (`ServerInstall.log`, the password files, `RA Server Controller\Log\`, `RuneGr2Cache\`, `Setup\`, `Resource\*.lnk`, because shortcuts contain the machine name), and in the developer folder the videos, editor settings and build output (`_build\`, `obj\`, `.vs\`, `*.pdb`, `*.obj` in Release/Debug folders, …). Patterns are relative to the archive, with `@dev\` in front for the developer folder. A pattern ending in `\` excludes a whole folder; `*` matches within one name, `?` one character, `**\` any number of folders; case does not matter. Keep build patterns narrow: `*.obj` alone would also remove Wavefront 3D models, and `**\obj\` would remove the assimp OBJ importer sources (`code\AssetLib\Obj`). `--exclude PATTERN` adds a single pattern on the command line. The archive is a normal ZIP cut into byte slices: joined together (`copy /b Game.001+Game.002+… Game.zip`) it opens in any ZIP tool.
 
+### Two setups on one PC (side by side)
+
+When the installer finds a setup on the PC (the `RAServerController` service, or `C:\RunesOfMagicDev`), the first page offers two choices:
+
+- **Install next to it (recommended):** the new setup gets everything of its own, and both run at the same time. Nothing of the existing setup is changed.
+- **Replace or update the existing setup:** the old behaviour. Same SQL Server, new passwords for `romuser` and `UserEdit`, files in the folders are overwritten.
+
+What a further setup (slot 2, 3, …) gets of its own. The values are for the second setup; each further one adds another 200 to the ports.
+
+| Part | Standard setup | Second setup |
+|---|---|---|
+| Game folder | `C:\Runewaker` | `C:\Runewaker-2` (changeable) |
+| Developer folder | `C:\RunesOfMagicDev` | `C:\RunesOfMagicDev-2` |
+| SQL Server | default instance, TCP 1433 | instance `ROMDEV2`, TCP 1633 (SQL Server 2019 Express, own `sa`, `romuser`, `UserEdit` and databases) |
+| Game ports (`Server\*.ini`, `ServerBG\*.ini`, client `Resource\RuneDev.ini`) | 21000, 21001, 21002, 16401, … | every `…Port` value + 200 (21200, 21202, 16601, …) |
+| Controller service | `RAServerController`, monitor port 36579, server port 36580 | `RAServerController2`, 36779, 36780 |
+| Desktop shortcuts, firewall rule | project name | project name with the number of the setup |
+
+How it works:
+
+- The controller reads `MonitorPort`, `ServerPort` and `ServiceName` from `RA Server Controller\Config.ini` (defaults 36579, 36580, `RAServerController`). It passes the server port to every server it starts in the environment variable `RA_CONTROLLER_PORT`; `ControllerClient` in each server reads it (default 36580).
+- The Radiant Arcana Monitor takes the controller path, the server folder and the monitor port from the game folder it is installed in, so each setup's monitor talks to its own controller.
+- The installer shifts every `…Port = n` line by the offset of the slot and remembers the applied offset in `Setup\ports.offset`, so a repeated run does not shift twice. The `…_DBServer` lines in both `Global.ini` point to `127.0.0.1,<port of the own instance>`.
+- `ServerInstall-Passwords.txt` of the second setup lists its instance, port, controller service and monitor port.
+- Unattended: `ServerInstall.exe --unattended … --parallel` picks the next free slot and the default folders; `--root` and `--dev-root` override them.
+
+Limits of a second setup:
+
+- The build projects expect the source code in `C:\RunesOfMagicDev`. Editors and tools run from `C:\RunesOfMagicDev-2`, but to build from that copy, swap the folder names first.
+- **Object Søul:** enter server `127.0.0.1,1633` in its connection settings. The original ObjectEdit (`Tools\ObjectEdit\ObjectDataEdit.ini` of the second developer folder) is set up by the installer.
+- **Creator Søul "Test in game"** writes to the default SQL instance (`sqlcmd -S .`), and **RuneForge "Add to game"** to `127.0.0.1,1433`. Both reach the standard setup, not the second one.
+- Both clients keep their user settings (`Documents`) in the same place.
+
 After the installer: open the Server Monitor, click **Server starten**, start the client and log in (sections 1.7 and 1.9). The sections below describe the same setup by hand.
 
 ## 1.1 Folder layout (fixed paths)
@@ -272,7 +305,7 @@ Everything runs on `127.0.0.1` by default. For other players, allow the client p
 
 **Radiant Arcana Monitor** (new): `C:\Runewaker\RadiantArcanaMonitor\RadiantArcanaMonitor.exe`
 
-- **Server starten** starts the whole cluster. The **parallel fast start** brings up Account, ServerList and Switch first, then all other services and zones at once. With 31+ zones the cluster is usually ready in about 10 seconds. Failed servers are retried in the classic order.
+- **Server starten** starts the group "Service": login, the world services and the first zone, in the right order. For the other zones select their group (or "Alle Server") and click **Gruppe starten**, which starts all servers shown. The **parallel fast start** brings up Account, ServerList and Switch first, then all other services and zones of the chosen group at once. With 31+ zones the cluster is usually ready in about 10 seconds. Failed servers are retried in the classic order.
 - **Alles stoppen** stops everything. A graceful stop is force-killed after 90 s.
 - Per server: start, restart, stop and **Zwangsbeenden** (force kill), plus a live console in the detail pane.
 - Filters: Alle, Online, Offline, Probleme; search box; group list with per-group start and stop.
@@ -1305,7 +1338,7 @@ PNG masters of the HD art are in `Resource\interface\_HD`; the game itself uses 
 A standalone editor that replaces the original Creator for maps, models, motions, rigging, NPC export, dungeons and the login scene.
 - **Technology:** C++17, Direct3D 11, Dear ImGui, ufbx, Assimp 6.0.6 and the Granny SDK (built from source). No .NET or DevExpress.
 - **UI languages:** German, English, Turkish (Settings > language, no restart).
-- **Settings and data:** `%LOCALAPPDATA%\CreatorStudio40Standalone`: settings, recovery, imported models, logs, `Thumbnails.pack`, world working copies. The environment variable `CREATOR_SOUL_SETTINGS=<folder>` moves all of it. Rigs are saved in `Dist\Rigs`.
+- **Settings and data:** `%LOCALAPPDATA%\CreatorStudio40Standalone`: settings, recovery, imported models, logs, `Thumbnails.pack`, world working copies. The environment variable `CREATOR_SOUL_SETTINGS=<folder>` moves all of it. Rigs are saved in the `Rigs` subfolder of this settings folder.
 - **Debug mode:** if the exe name contains "debug", input and UI state are logged and **F8** saves a marker with a screenshot.
 
 **Interface:**
@@ -1335,7 +1368,7 @@ A standalone editor that replaces the original Creator for maps, models, motions
   - new: **fill basin** (flood fill), **river** (point path that never flows uphill, optional riverbed digging), **waterfalls** with fog
 - **Spawn points** (editor metadata) and a **path graph**.
 - **Procedural map:** 8×8 to 32×32 chunks with border mountains, building plots, roads, passes and a reachability check. Reproducible from a seed.
-- **Area builder ("Bauen"):** paint an area and choose a style: forest, rocks, village, town (optional wall with towers and gates), camp, flora or animals. **Neu würfeln** rerolls the last build. The rules come from a survey of 71,483 objects in all 12 game worlds, and only game models are used.
+- **Area builder ("Bauen"):** paint an area and choose a style: forest, rocks, village, town (optional wall with towers and gates), camp or flora. **Neu würfeln** rerolls the last build. The rules come from a survey of 71,483 objects in all 12 game worlds, and only game models are used.
 - **Export:** `.cstudio`, DSF, new WDB, GLB, OBJ, PNG minimap.
 
 **Login scene editor** (World > Login-Szene des Spiels…):
@@ -1371,7 +1404,7 @@ A standalone editor that replaces the original Creator for maps, models, motions
 - **Weight painting** with add/subtract/smooth/solid brushes, mirroring and test poses. Strokes are replayed on every rig.
 - Game motions are retargeted as rotations only, so bone lengths stay the model's.
 
-**Save as game NPC:** writes `model\character\npc\<n>\<n>.ros`, `act_<n>.ros`, motions (30 fps, retargeted from the game motions) and textures (DXT1/5 with mips). Only folders created by the tool (marker `creator_soul_npc.json`) are ever overwritten.
+**Save as game NPC:** writes `model\character\npc\<n>\<n>.ros` (quadrupeds: `model\character\creature\<n>\`), `act_<n>.ros`, motions (30 fps, retargeted from the game motions) and textures (DXT1/5 with mips). Only folders created by the tool (marker `creator_soul_npc.json`) are ever overwritten.
 
 **Test in game:**
 - Enter the ACT path, name and size, then click once.
