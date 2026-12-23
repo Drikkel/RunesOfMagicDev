@@ -30,6 +30,12 @@ Runes of Magic Dev takes the public development release of Runes of Magic from 2
 
 All of it is documented in one place: **[DOCUMENTATION.md](DOCUMENTATION.md)**. It covers setup, every feature and every option, and shows where each part lives in the code.
 
+### 💛 Why I am sharing this
+
+I built most of this together with AI. Along the way I learned a lot: about the engine, the servers, the database and how a game like this really works inside.
+
+I am uploading it so that this work does not end on my PC. Use it, learn from it, change it and build on it. My wish is simple: **that Runes of Magic keeps living and keeps getting better.** If you fix something, add something or build a whole new world with it, then this project did what it was made for.
+
 ---
 
 ## ⚡ Install in three steps
