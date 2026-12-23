@@ -2,7 +2,7 @@
 
 <img src="docs/logo.png" alt="Runes of Magic Dev" width="180">
 
-# Runes of Magic Dev
+# Runes of Magic Development Setup FFA
 
 **A complete Runes of Magic private server development kit: one installer, modern DirectX 12 graphics, new gameplay, new tools and the full source code.**
 
