@@ -1119,6 +1119,8 @@ Limitations:
 
 ![Handles for move, rotate and size](docs/world-editor-handles.png)
 
+**Portals:** the [portal guide](PORTALS.md) describes how to build a working portal, from reading the destination to the script, the object and the way back.
+
 Extra commands:
 - `/webook` opens the panel.
 - `/wediag` shows diagnostics.

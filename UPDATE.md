@@ -7,6 +7,7 @@
 > - **Placements are not perfect.** The official data has only one position per NPC type. All other positions were filled in by scripts, so some monsters and NPCs stand in the wrong place, too close together or too far apart.
 > - **Boss fights have to be finished by hand.** The official server scripts are not available. The fights here are a first version: order, timers, HP limits and positions are guesses. Use [BossForge](DOCUMENTATION.md#247-bossforge-in-game-boss-fight-creator) to rework them.
 > - **Quests:** texts, items and rewards are the official ones, but the server side of the scripts was rewritten. Not every quest has been played through.
+> - **Portals are often missing.** They are easy to add: see the [portal guide](PORTALS.md).
 > - Most of this was only checked with offline tests, not in the game.
 
 > [!NOTE]
@@ -56,7 +57,7 @@ The number of placed NPCs, monsters and objects per zone. **See the warning at t
 
 **Existing zones that can now be started.** They had content but no server configuration, so the monitor showed an error: 163–165 Crypt of Eternity, 166–168 Veiled Crypt of Kashaylan, 169–171 Bone Peak, 172–174 Madro Troll Nest, 175–177 Raven Heart, 178 Vale of Rites, 196–199. Zones 179 and 180 (Vale of Rites normal and easy) also start, but they are still empty.
 
-**Portals:** visible portals and doors into the new instances in zones 35 to 38.
+**Portals:** the instances of zones 35 to 38 and the Mirror Worlds III to V have visible portals. **Most other portals are missing or invisible.** You can add them easily yourself: the guide **[Portals: from no portal to the right place](PORTALS.md)** describes every step, with ready scripts, the way back and a list of what is missing.
 
 ## 🔧 Other changes
 
@@ -219,5 +220,6 @@ Then copy `new-files\SourceCodeVS2019` into `C:\RunesOfMagicDev` and build the c
 - The new World Editor handles are built and tested offline, but not yet confirmed in the game.
 - Zone 227 may not be reachable on foot. Zone 229 can only be crossed in one direction.
 - Zones 179 and 180 are empty.
+- Many portals are missing or invisible, for example zone 34 → Vale of Rites. How to add them: [portal guide](PORTALS.md).
 - Most quests in zones 35 to 38 only appear after earlier quests of the main story. That is how the official game works.
 - The tools in `Tools\DungeonFill` are working scripts with fixed folders, not finished programs.

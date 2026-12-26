@@ -18,7 +18,7 @@
 ---
 
 > [!NOTE]
-> **🆕 [Update 1.1](UPDATE.md) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect and boss fights have to be finished by hand. The download is still v1.0.
+> **🆕 [Update 1.1](UPDATE.md) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect, portals are often missing ([how to add them](PORTALS.md)) and boss fights have to be finished by hand. The download is still v1.0.
 
 ## ✦ What this is
 
@@ -1255,7 +1255,8 @@ GM rights needed; the panel sends GM commands to the zone server. Recording smok
 
 1. **Move an object:** target it → `/we` → tab Objekt → move or rotate → undo if needed.
 2. **Change the weather:** tab Wetter → choose mode and strength. Not kept after a zone server restart.
-3. **Record a travel route:** tab Reisen → choose the start NPC (or "Start-NPC hier") → record and fly → stop → assign the destination NPC → save. Rules: max 128 routes per zone; first waypoint within 100 units of the start NPC; destination on the ground; not in instances or parallel zones (ID > 1000).
+3. **Add a portal:** the complete way from an empty spot to a portal that brings you to the right place is in the **[portal guide](PORTALS.md)**.
+4. **Record a travel route:** tab Reisen → choose the start NPC (or "Start-NPC hier") → record and fly → stop → assign the destination NPC → save. Rules: max 128 routes per zone; first waypoint within 100 units of the start NPC; destination on the ground; not in instances or parallel zones (ID > 1000).
 
 #### Files it writes, Tips and troubleshooting
 
