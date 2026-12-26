@@ -23,7 +23,7 @@ namespace ServerInstall
         static readonly string[] Lang = { "tw", "cn", "enus", "de", "eneu", "jp", "kr", "br", "tr", "vn", "ru", "th", "fr", "id", "es", "ph", "ae", "pl", "pt", "saes", "enar", "sapt", "it" };
         static readonly Encoding Win = Encoding.GetEncoding(1252);
 
-        public string Game, Dev, SqlServer, Database = "ObjectData", GlobalDb = "ROM_GlobalDB", Source;   // Source: folder of the official game, "" = patch server
+        public string Game, Dev, SqlServer, SqlUser, SqlPassword, Database = "ObjectData", GlobalDb = "ROM_GlobalDB", Source;   // Source: folder of the official game, "" = patch server
         public bool NoSql;
         public Action<string> Log = s => { };
         public Action<string, double> Activity = (s, p) => { };
@@ -59,7 +59,15 @@ namespace ServerInstall
             int z;
             if (!unit.StartsWith("own_fill") || !int.TryParse(unit.Substring(8), out z)) yield break;
             yield return "z" + z;
-            if (z < 100) yield return "quest" + z; else yield return "own_fights";
+            if (z < 100) yield return "quest" + z;
+            yield return "own_fights";
+        }
+
+        /// <summary>Every group that can be chosen.</summary>
+        public static List<string> Units(Recipe r)
+        {
+            return r.Tables.Values.SelectMany(t => t.Rows).Select(x => UnitOf(x.Group)).Concat(r.Files.Select(x => x.Group)).Concat(r.Own.Select(x => x.Unit)).Concat(r.Spawns.Select(x => x[0])).Concat(new[] { "upd_text", "own_zones" })
+                .Where(x => x != "base" && x != "auto" && x != "map" && x != "wdb").Distinct().ToList();
         }
 
         /// <summary>A new entry, or one that was only an empty placeholder before.</summary>
@@ -408,7 +416,14 @@ namespace ServerInstall
             if (images.Count > 0)
             {
                 var have = OwnIndex();
-                images = images.Where(f => !have.Names.ContainsKey(f.Path)).ToList();
+                images = images.Where(f =>
+                {
+                    if (!f.Loose) return !have.Names.ContainsKey(f.Path);
+                    var t = Path.Combine(Game, "Resource", f.Path);
+                    if (!File.Exists(t)) return true;
+                    if (Crc.Of(File.ReadAllBytes(t)) == f.Old) return true;
+                    return false;
+                }).ToList();
             }
             int total = todo.Count + images.Count;
             Action one = () =>
@@ -479,6 +494,14 @@ namespace ServerInstall
                         var rec = new Official.Rec(m);
                         var def = by[rec.Name];
                         var body = rec.Body();
+                        if (def.Loose)
+                        {
+                            var lf = Work(def.Path);
+                            File.WriteAllBytes(lf, Dds(BitConverter.ToInt32(m, rec.Data), BitConverter.ToInt32(m, rec.Data + 4), BitConverter.ToInt32(m, rec.Data + 8), BitConverter.ToInt32(m, rec.Data + 12), body));
+                            lock (put) put[Path.Combine(Game, "Resource", def.Path)] = lf;
+                            one();
+                            continue;
+                        }
                         if (body.Length != def.Size || Crc.Of(body) != def.Crc) Interlocked.Increment(ref newer);
                         lock (parts) parts.Add(new KeyValuePair<string, KeyValuePair<string, Official.Pos>>(rec.Name, new KeyValuePair<string, Official.Pos>(pf, new Official.Pos { Off = o.Position, Len = m.Length })));
                         o.Write(m, 0, m.Length);
@@ -498,6 +521,7 @@ namespace ServerInstall
                 if (box.Count > 0) finish(box);
             }
             newerCount += newer;
+            if (parts.Count == 0) return;
 
             // the archive again: our entries as they are, the new ones added, names in order
             var have = OwnIndex();
@@ -543,6 +567,26 @@ namespace ServerInstall
             }
             finally { foreach (var s in streams.Values) s.Dispose(); }
             put[ImageArchive] = outFile;
+        }
+
+        /// <summary>A picture file for the loose folders: 32 bit (4), DXT1 (5) or DXT5 (8).</summary>
+        static byte[] Dds(int format, int width, int height, int levels, byte[] data)
+        {
+            if (format != 4 && format != 5 && format != 8) throw new StepFailed(T.F("c.e.format", "dds " + format));
+            var d = new byte[128 + data.Length];
+            Action<int, int> w = (at, v) => BitConverter.GetBytes(v).CopyTo(d, at);
+            w(0, 0x20534444); w(4, 124); w(8, levels > 1 ? 0xA1007 : 0x81007); w(12, height); w(16, width);
+            w(20, Math.Max(1, (width + 3) / 4) * Math.Max(1, (height + 3) / 4) * (format == 5 ? 8 : 16)); w(28, levels);
+            if (format == 4)
+            {
+                Array.Resize(ref d, 128 + width * height * 4);
+                w(8, 0x81007); w(20, width * height * 4); w(76, 32); w(80, 0x41); w(88, 32); w(92, 0xFF0000); w(96, 0xFF00); w(100, 0xFF); w(104, unchecked((int)0xFF000000)); w(108, 0x1000);
+                Buffer.BlockCopy(data, 0, d, 128, width * height * 4);
+                return d;
+            }
+            w(76, 32); w(80, 4); w(84, format == 5 ? 0x31545844 : 0x35545844); w(108, levels > 1 ? 0x401008 : 0x1000);
+            data.CopyTo(d, 128);
+            return d;
         }
 
         static byte[] Block(IEnumerable<byte[]> d)
@@ -636,7 +680,7 @@ namespace ServerInstall
 
         void Zones(HashSet<string> u, Dictionary<string, string> put)
         {
-            var zones = R.Zones.Where(z => u.Contains("z" + z.Id)).ToList();
+            var zones = R.Zones.Where(z => u.Contains(z.Own ? "own_zones" : "z" + z.Id)).ToList();
             if (zones.Count == 0) return;
             foreach (var z in zones)
             {
@@ -661,6 +705,7 @@ namespace ServerInstall
                 if (m.Success)
                 {
                     if (!m.Groups[2].Value.Equals("Zone_" + z.Id + ".INI", StringComparison.OrdinalIgnoreCase)) s = s.Remove(m.Groups[2].Index, m.Groups[2].Length).Insert(m.Groups[2].Index, "Zone_" + z.Id + ".INI");
+                    if (z.Own) s = Regex.Replace(s, @"(<Member Name=""ServerName"">)ZONE_" + z.Id + @" [^<]*(</Member>)", k => k.Groups[1].Value + "ZONE_" + z.Id + " [" + z.Name + "]" + k.Groups[2].Value);
                     continue;
                 }
                 add.Append(nl + "        <Class Type=\"ServerXML\" Version=\"1.0\">" + nl);
@@ -791,7 +836,8 @@ namespace ServerInstall
                 srv = l == null ? "127.0.0.1,1433" : Regex.Split(l, "=")[1].Trim();
                 srv = Regex.Replace(srv, @"^([^\\,]+)\\[^,]+,", "$1,");      // "address\instance,port" -> "address,port"
             }
-            con = new SqlConnection("Server=" + srv + ";Database=" + Database + ";Integrated Security=SSPI;Connect Timeout=8");
+            con = new SqlConnection("Server=" + srv + ";Database=" + Database + (string.IsNullOrEmpty(SqlUser) ? ";Integrated Security=SSPI" : "") + ";Connect Timeout=8");
+            if (!string.IsNullOrEmpty(SqlUser)) { var b = new SqlConnectionStringBuilder(con.ConnectionString) { UserID = SqlUser, Password = SqlPassword }; con.ConnectionString = b.ConnectionString; }
             try { con.Open(); }
             catch (Exception ex) { con = null; throw new StepFailed(T.F("c.e.sql", srv, ex.Message)); }
         }
@@ -852,7 +898,7 @@ namespace ServerInstall
             Activity(T.Get("c.a.sqltexts"), 0.88);
             SqlTexts(official, rows, skipped, texts);
             if (official) Spawned();
-            foreach (var sp in R.Spawns.GroupBy(x => x[0])) if (u.Contains(sp.Key)) Spawn(sp.ToList());
+            foreach (var sp in R.Spawns.Where(x => u.Contains(x[0])).GroupBy(x => x[0] + "/" + x[1])) Spawn(sp.ToList());
         }
 
         readonly List<int> newIds = new List<int>();        // objects that are new in the database: each needs a name row
@@ -1039,7 +1085,8 @@ namespace ServerInstall
             var there = Query("SELECT OrgObjID,X,Z FROM " + Global + " WHERE IsDelflag=0 AND ZoneID=" + zone);
             var known = new HashSet<string>(there.Rows.Cast<DataRow>().Select(r => r[0] + ":" + Math.Round(System.Convert.ToDouble(r[1])) + ":" + Math.Round(System.Convert.ToDouble(r[2]))));
             var ci = System.Globalization.CultureInfo.InvariantCulture;
-            if (there.Rows.Count > 200 || list.Any(p => known.Contains(p[2] + ":" + Math.Round(double.Parse(p[4], ci)) + ":" + Math.Round(double.Parse(p[6], ci))))) { Note(T.F("c.n.spawned", zone)); return; }
+            // the few additions to an old zone (quest people, a portal) only have to be new themselves
+            if ((list.Count > 20 && there.Rows.Count > 200) || (list.Count <= 2 && list.Any(p => p[1] == "257") && there.Rows.Count > 0) || list.Any(p => known.Contains(p[2] + ":" + Math.Round(double.Parse(p[4], ci)) + ":" + Math.Round(double.Parse(p[6], ci))))) { Note(T.F("c.n.spawned", zone)); return; }
             var t = Query("SELECT TOP 0 * FROM " + Global);
             foreach (DataColumn c in t.Columns) { c.ReadOnly = false; c.AutoIncrement = false; }
             int id = (int)Scalar("SELECT ISNULL(MAX(DBID),0) FROM " + Global + " WITH (TABLOCKX,HOLDLOCK)");

@@ -185,6 +185,8 @@ namespace ServerInstall
             tree.KeyDown += (s, e) => { if (e.KeyCode == Keys.Space && tree.SelectedNode != null) { e.SuppressKeyPress = true; Toggle(tree.SelectedNode); } };
             tree.BeforeExpand += (s, e) => Fill(e.Node);
             Fill();
+            // everything is the normal case: only take away what is not wanted
+            if (units.Count + single.Count == 0) foreach (var u in Leaves()) units.Add(u);
             Marked();
         }
 
@@ -232,11 +234,11 @@ namespace ServerInstall
                 Node(p.Nodes, text + (n(u) > 1 ? "  (" + n(u).ToString("N0") + ")" : "") + (done.Contains(u) ? "  ✓ " + T.Get("c.installed") : ""), u, list && rows.ContainsKey(u) ? rows[u].Where(ContentEngine.IsNew).ToList() : null);
             Func<string, TreeNode> top = k => { var t = Node(tree.Nodes, T.Get("c.g." + k), null); t.NodeFont = Theme.Semi(9.5f); t.Text = t.Text; return t; };
             var o = top("own");
-            foreach (var u in new[] { "own_client", "own_fights", "own_gm", "own_src" }) leaf(o, u, T.Get("c." + u), false);
+            foreach (var u in new[] { "own_client", "own_fights", "own_zones", "own_gm", "own_src" }) leaf(o, u, T.Get("c." + u), false);
             var w = top("fill");
-            foreach (var x in recipe.Spawns.GroupBy(s => s[0])) leaf(w, x.Key, T.F("c.fill", recipe.Zones.First(y => y.Id == int.Parse(x.First()[1])).Name, x.First()[1], x.Count()), false);
+            foreach (var x in recipe.Spawns.GroupBy(s => s[0])) leaf(w, x.Key, T.F("c.fill", recipe.Zones.First(y => y.Id == int.Parse(x.Key.Substring(8))).Name, x.Key.Substring(8), x.Count()), false);
             var z = top("zones");
-            foreach (var f in recipe.Zones.GroupBy(x => x.Family))
+            foreach (var f in recipe.Zones.Where(x => !x.Own).GroupBy(x => x.Family))
             {
                 var p = f.Count() == 1 ? z : Node(z.Nodes, f.Key, null);
                 foreach (var x in f) leaf(p, "z" + x.Id, x.Name + "  ·  Zone " + x.Id, true);

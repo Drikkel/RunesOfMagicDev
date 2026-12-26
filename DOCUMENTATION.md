@@ -51,7 +51,7 @@ The original release notes (`README.txt`, credits, `Passwords.txt`) are kept unc
 
 It works in two ways:
 
-- **From the game package** (the normal download): a folder with `ServerInstall.exe`, `Game.manifest` and the volumes `Game.001`, `Game.002`, … Keep all of them in one folder and start `ServerInstall.exe`. On the first page you choose the install folder (default `C:\Runewaker`; about 37 GB free space in total: about 25 GB for the game, about 11 GB for the developer folder). The installer checks every volume (size and SHA-256), unpacks the game with the database backups into that folder, unpacks the developer folder (source code, tools, SQL scripts, this document) into `C:\RunesOfMagicDev`, copies itself into the game folder, and continues with the steps below. The page shows the space needed on each drive. The download folder is no longer needed afterwards.
+- **From the download:** `ServerInstall.exe` alone is enough; it loads `Game.manifest` and the volumes `Game.001`, `Game.002`, … from release v1.0 by itself (an interrupted download continues). If these files already lie next to the exe, they are used. On the first page you choose the install folder (default `C:\Runewaker`; about 37 GB free space in total: about 25 GB for the game, about 11 GB for the developer folder). The installer checks every volume (size and SHA-256), unpacks the game with the database backups into that folder, unpacks the developer folder (source code, tools, SQL scripts, this document) into `C:\RunesOfMagicDev`, copies itself into the game folder, and continues with the steps below. The page shows the space needed on each drive. The download folder is no longer needed afterwards.
 - **Inside an existing game folder** (`C:\Runewaker\ServerInstall.exe`): the files are already there, so it starts with "Check system".
 
 | Step | What it does |
@@ -63,6 +63,7 @@ It works in two ways:
 | Game databases | Restores all eight databases with `SQL\scripts\Setup-Extended-Databases.sql` (embedded in the exe). If game databases already exist, it asks whether to replace or keep them |
 | Server configuration | Creates random 20-character passwords for `romuser` and `UserEdit`, writes the encoded password into `Server\Global.ini` and `ServerBG\Global.ini`, sets the paths and the project name, and tests the login exactly as the game servers do (ODBC driver "SQL Server") |
 | Game account | Creates your account (or sets a new password if it exists) and gives it GM level 13 in both worlds |
+| Update 1.1 | On by default: new zones, quests, characters, items and our own changes. Reads the official content from the patch server (or `--source FOLDER`), makes a backup in `_Content` and writes files and database together. A failure is only a warning. "Choose content …" on the first page installs single parts later or takes the last change back |
 | Server controller service | Installs or re-points the RA Server Controller service and starts it |
 | SQL Server Management Studio | Only if chosen on the settings page: installs SSMS 22 silently through Microsoft's installer (1–2 GB download). A failure here is only a warning |
 | Firewall and shortcuts | Optional firewall rule for the client ports, desktop shortcuts for the Server Monitor and the client |
@@ -84,7 +85,7 @@ Good to know:
 - If Windows has a restart pending before SQL Server can be installed, the installer asks for a restart and continues automatically afterwards.
 - The installer looks for the database backups in `Setup\Databases` next to the exe, then in `C:\RunesOfMagicDev\SQL\databases_extended`. Offline installers can be placed in `C:\Runewaker\Setup\Redist` (same file names as the downloads, `SQLEXPR_x64_ENU.exe` for SQL Express).
 - The original ObjectEdit login (`Tools\ObjectEdit\ObjectDataEdit.ini`) is updated with the new `UserEdit` password.
-- Unattended use: `ServerInstall.exe --unattended --account NAME --password PW [--name "PROJECT"] [--public] [--network IP] [--no-shortcuts] [--ssms] [--replace-databases|--keep-databases] [--instance NAME|new] [--sql-user U --sql-password P] [--backups DIR] [--lang en|de]`. Exit code 0 = done, 1 = failed, 2 = bad arguments, 3010 = restart needed. Without `--replace-databases`, existing databases are kept.
+- Unattended use: `ServerInstall.exe --unattended --account NAME --password PW [--name "PROJECT"] [--public] [--network IP] [--no-shortcuts] [--no-content] [--source FOLDER] [--ssms] [--replace-databases|--keep-databases] [--instance NAME|new] [--sql-user U --sql-password P] [--backups DIR] [--lang en|de]`. Exit code 0 = done, 1 = failed, 2 = bad arguments, 3010 = restart needed. Without `--replace-databases`, existing databases are kept.
 - In package mode, unattended use takes `--root DIR` as the install folder (default `C:\Runewaker`) and `--dev-root DIR` for the developer folder (default `C:\RunesOfMagicDev`; the projects expect this path, so change it only if you know why); `--package DIR` points to a package in another folder.
 - Unattended runs show a small progress window (step, percent, elapsed time) and close it 5 seconds after the end; `--quiet` runs without any window.
 - Downloads are tried four times (waits of 5, 15 and 30 seconds), so a short network or DNS failure does not stop the setup.
@@ -1041,7 +1042,7 @@ The draft, save and grant functions use the tables `ItemWorkshopDraft` / `ItemWo
 ### 2.4.6 Smoke flight and smoke travel settings
 
 **Smoke flight per instance:**
-- World Editor tab **"Rauchflug"**, or `/gm ? apparition on|off speed hold smoke [style]`.
+- World Editor tab **"Smoke flight"**, or `/gm ? apparition on|off speed hold smoke [style]`.
 - Defaults: style 2, speed 180, hold 350 ms, smoke 80 %.
 - Valid until the instance or server resets.
 
@@ -1103,17 +1104,19 @@ Limitations:
 
 | Tab | Purpose |
 |---|---|
-| Objekt | Select, move, rotate, scale and place objects; undo, revert, duplicate |
+| Object | Select, move, rotate, scale and place objects; undo, revert, duplicate |
 | Details | Object details; "Boss fight …" opens BossForge |
-| Wegpunkte | Waypoints |
-| Erstellen | Create objects |
-| Marker | Markers |
-| Wetter | Map weather for all players of the instance |
-| Rauchflug | Smoke flight settings per map instance |
-| Reisen | Smoke travel route recording |
+| Waypoints | Waypoints |
+| Create | Create objects |
+| Markers | Markers |
+| Weather | Map weather for all players of the instance |
+| Smoke flight | Smoke flight settings per map instance |
+| Travel | Smoke travel route recording |
 
-**Size and handles** (update 1.1, not in the v1.0 download):
-- "Größe %" scales the selected object from 5 % to 2000 %. The size is stored as the length of the up vector (`vX`, `vY`, `vZ`) in `NPCData`, so no table changes are needed.
+**Language:** the panel follows the client language: German, or English for every other language. The English texts are in `WorldEditorLang.lua`; `WE_LangForce = "DE"` or `"EN"` in that file sets a fixed language.
+
+**Size and handles** (since version 1.1):
+- "Size %" scales the selected object from 5 % to 2000 %. The size is stored as the length of the up vector (`vX`, `vY`, `vZ`) in `NPCData`, so no table changes are needed.
 - The selected object shows handles for move, rotate and size. The three buttons below it switch between them. Hold Ctrl for fixed steps.
 - Source: `Client\Ispania_English\Interface\GM\WorldEditor.cpp` and `WorldEditorGizmo.h`.
 

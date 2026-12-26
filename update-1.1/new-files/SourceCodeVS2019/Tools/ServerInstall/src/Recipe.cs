@@ -28,8 +28,8 @@ namespace ServerInstall
         internal sealed class SqlRow { public bool Insert; public int Id; public string Cols; public string Values; }
         internal sealed class SqlTable { public string Name, Table; public int Shift; public List<SqlCol> Cols = new List<SqlCol>(); public List<SqlRow> Rows = new List<SqlRow>(); }
         internal sealed class Text { public string Key; public bool Exists; public uint Old; public string From; }
-        internal sealed class FileDef { public bool Image; public string Path, Source, Group; public int Size; public uint Crc, Old; }
-        internal sealed class ZoneDef { public int Id; public string Name, Family, Section; public string[] Maps; public byte[] Ini; }
+        internal sealed class FileDef { public bool Image, Loose; public string Path, Source, Group; public int Size; public uint Crc, Old; }
+        internal sealed class ZoneDef { public int Id; public string Name, Family, Section; public bool Own; public string[] Maps; public byte[] Ini; }
         internal sealed class OwnFile { public string Unit, Root, Path, Entry; }
 
         public readonly Dictionary<string, TableDef> Tables = new Dictionary<string, TableDef>(StringComparer.OrdinalIgnoreCase);
@@ -52,9 +52,9 @@ namespace ServerInstall
                 Version = string.Join("", Lines(z, "recipe/version.txt")).Trim();
                 ReadTables(z); ReadSql(z); ReadTexts(z);
                 foreach (var p in Lines(z, "recipe/files.txt").Select(l => l.Split('\t')))
-                    Files.Add(new FileDef { Image = p[0] == "I", Path = p[1], Source = p[2], Size = int.Parse(p[3]), Crc = uint.Parse(p[4]), Old = uint.Parse(p[5]), Group = p[6] });
+                    Files.Add(new FileDef { Image = p[0] != "F", Loose = p[0] == "P", Path = p[0] == "P" ? p[1].Replace('/', '\\') : p[1], Source = p[2], Size = int.Parse(p[3]), Crc = uint.Parse(p[4]), Old = uint.Parse(p[5]), Group = p[6] });
                 foreach (var p in Lines(z, "recipe/zones.txt").Select(l => l.Split('\t')))
-                    Zones.Add(new ZoneDef { Id = int.Parse(p[0]), Name = p[1], Family = p[2], Section = p[3], Maps = p[4].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), Ini = Convert.FromBase64String(p[5]) });
+                    Zones.Add(new ZoneDef { Id = int.Parse(p[0]), Name = p[1], Family = p[2], Section = p[3], Maps = p[4].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), Ini = Convert.FromBase64String(p[5]), Own = p.Length > 6 });
                 foreach (var p in Lines(z, "own/files.txt").Select(l => l.Split('\t')))
                     Own.Add(new OwnFile { Unit = p[0], Root = p[1], Path = p[2], Entry = "own/files/" + p[1] + "/" + p[2] });
                 OwnTexts.AddRange(Lines(z, "own/texts.txt").Select(l => l.Split('\t')));

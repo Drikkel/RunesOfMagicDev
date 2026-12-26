@@ -1,46 +1,422 @@
+diff --git a/Resource/interface/addons/WorldEditor/BossForge.lua b/Resource/interface/addons/WorldEditor/BossForge.lua
+index c953eb2..f5410b6 100644
+--- a/Resource/interface/addons/WorldEditor/BossForge.lua
++++ b/Resource/interface/addons/WorldEditor/BossForge.lua
+@@ -293,7 +293,7 @@ local function ActionText2(a, idText)
+ 	local t = a.t;
+ 	if t == "unbuffone" then return idText .. ((a.text and a.text ~= "") and (" or " .. a.text) or "") .. " → " .. TargetText(a);
+ 	elseif t == "give" then return (a.cnt or 1) .. "x " .. idText .. " → " .. TargetText(a);
+-	elseif t == "deal" then return (a.n or 1) .. "x right " .. idText .. ", rest " .. ((a.id2 and a.id2 > 0) and IdText(a.id2) or "nichts");
++	elseif t == "deal" then return (a.n or 1) .. "x right " .. idText .. ", rest " .. ((a.id2 and a.id2 > 0) and IdText(a.id2) or WE_L("nichts"));
+ 	elseif t == "take" then return idText .. ((a.id2 and a.id2 > 0) and (" + " .. IdText(a.id2)) or "") .. " ← " .. TargetText(a);
+ 	elseif t == "var" then return (a.var or "zaehler") .. " " .. Label(VAR_OPS, a.op or "set") .. " " .. (a.num or 1);
+ 	elseif t == "toggle" then return "Step " .. (a.step or "?") .. (a.off and " off" or " on");
+@@ -333,7 +333,7 @@ local function CondText(c)
+ 	elseif t == "c_pbuff" then return "Player has " .. neg .. "Buff " .. IdText(c.id);
+ 	elseif t == "c_item" then return "Player has " .. neg .. (c.cnt or 1) .. "x " .. IdText(c.id);
+ 	elseif t == "c_var" then return "Counter " .. (c.var or "zaehler") .. " " .. Label(OPS, c.op or ">=") .. " " .. (c.num or 0);
+-	elseif t == "c_marked" then return "Player is " .. neg .. "markiert";
++	elseif t == "c_marked" then return "Player is " .. neg .. WE_L("markiert");
+ 	elseif t == "c_once" then return "only once per fight";
+ 	elseif t == "c_cd" then return "at most every " .. (c.sec or 10) .. " s";
+ 	elseif spec then return spec.label .. " " .. Label(OPS, c.op or ">=") .. " " .. (c.num or 0); end
+@@ -552,7 +552,7 @@ local function Upload(f, after)
+ 	BF.uploaded = BF.uploaded or {};
+ 	BF.uploaded[f.id] = text;
+ 	BF.after, BF.total, BF.wait = after, table.getn(BF.queue), 0;
+-	Msg("Sending fight " .. f.id .. " an den Server (" .. string.len(text) .. " bytes) ...");
++	Msg("Sending fight " .. f.id .. WE_L(" an den Server (") .. string.len(text) .. " bytes) ...");
+ end
+ 
+ -- ------------------------------------------------------------------------------------------------------------------
+@@ -1255,7 +1255,7 @@ function BF_DrawInspector()
+ 		BF_FModeValue:SetText(Label(spec.modes or IMMUNE_MODES, a.mode or (spec.modes and spec.modes[1][1]) or "sec"));
+ 		if a.t == "immune" and not (a.id and a.id > 0) then BF_FIDFind:SetText("any spell or skill"); BF_FIDNameText:SetText("Click = choose a specific spell"); end
+ 		BF_FID2Label:SetText(a.t == "deal" and "Wrong item" or (a.t == "hazard" and "Helper NPC" or "2nd item"));
+-		BF_FID2Find:SetText(PickText(a.id2, (a.t == "deal") and "keins" or ((a.t == "hazard") and (ObjName(105651) or "Default helper") or "keins")));
++		BF_FID2Find:SetText(PickText(a.id2, (a.t == "deal") and WE_L("keins") or ((a.t == "hazard") and (ObjName(105651) or "Default helper") or WE_L("keins"))));
+ 		BF_FID2NameText:SetText((a.id2 and a.id2 > 0) and PickNote(a.id2) or (a.t == "deal" and "none = the others get nothing"
+ 			or (a.t == "hazard" and "Default helper (invisible)" or "optional")));
+ 		BF_FCntLabel:SetText("Amount"); BF_FVarLabel:SetText("Counter name"); BF_FNumLabel:SetText("Value");
+@@ -1782,7 +1782,7 @@ function BF_PinDown(this, key)
+ 			local l = g.links[i];
+ 			if (isOut and l.from == id) or (not isOut and l.to == id) then table.remove(g.links, i); removed = removed + 1; end
+ 		end
+-		Msg(removed .. " link" .. (removed == 1 and "" or "en") .. " removed.");
++		Msg(removed .. " link" .. (removed == 1 and "" or WE_L("en")) .. " removed.");
+ 		BF_DrawGraph();
+ 		return;
+ 	end
+diff --git a/Resource/interface/addons/WorldEditor/BossForgeGuide.lua b/Resource/interface/addons/WorldEditor/BossForgeGuide.lua
+index 5ebc7a1..012be1b 100644
+--- a/Resource/interface/addons/WorldEditor/BossForgeGuide.lua
++++ b/Resource/interface/addons/WorldEditor/BossForgeGuide.lua
+@@ -870,7 +870,7 @@ local function DrawPage3(f)
+ 	else
+ 		BF_GStageLeft:SetText("< forward"); BF_GStageRight:SetText("back >");
+ 	end
+-	BF_GDel:SetText(BF.gConfirmDel and "Sicher?" or "Delete");
++	BF_GDel:SetText(BF.gConfirmDel and WE_L("Sicher?") or "Delete");
+ 	BF_GPreset:SetText("Template ...");
+ 	-- actions
+ 	local acts = r.actions or {};
+@@ -972,7 +972,7 @@ local function DrawPage5(f)
+ 		"Fight: " .. (f.name or "") .. "   (no. " .. f.id .. ", file LuaScript\\BossForge_" .. f.id .. ".lua)",
+ 		"Boss:  " .. ((f.boss and f.boss.name) or "-"),
+ 		"Steps: " .. n .. "      tested and fired: " .. ok .. " of " .. n .. ((table.getn(open) > 0) and ("   (open: " .. table.concat(open, ", ") .. ")") or ""),
+-		"On the server: " .. (saved and "aktuell" or "not yet or not the newest version") .. "      on the boss: " .. (attached and "ja" or "not checked / no (choose the boss)"),
++		"On the server: " .. (saved and WE_L("aktuell") or "not yet or not the newest version") .. "      on the boss: " .. (attached and WE_L("ja") or "not checked / no (choose the boss)"),
+ 		"",
+ 	};
+ 	if table.getn(problems) > 0 then
+@@ -1683,7 +1683,7 @@ function BF_GuideButton(this, name)
+ 			-- swap with the neighbour stage (stage 1 = pull stays first); repetitions move with their stage
+ 			local k, j = r.seq, r.seq + dir;
+ 			local stages, loops, K = Stages(f);
+-			if k == 1 or j < 2 or j > K then A.Msg("This step cannot move further " .. ((dir < 0) and "vorn." or "hinten."), 1); return true; end
++			if k == 1 or j < 2 or j > K then A.Msg("This step cannot move further " .. ((dir < 0) and WE_L("vorn.") or WE_L("hinten.")), 1); return true; end
+ 			local other = rules[stages[j]];
+ 			r.seq, other.seq = j, k;
+ 			if loops[k] then rules[loops[k]].seq = j; end
+diff --git a/Resource/interface/addons/WorldEditor/BossForgeWizard.lua b/Resource/interface/addons/WorldEditor/BossForgeWizard.lua
+index 2965f49..2cb11cc 100644
+--- a/Resource/interface/addons/WorldEditor/BossForgeWizard.lua
++++ b/Resource/interface/addons/WorldEditor/BossForgeWizard.lua
+@@ -52,7 +52,7 @@ local WHAT_TILES = {
+ 	{ t = "hazard", title = "Danger zone on the ground", desc = "An area spell is cast at one spot again and again - whoever stands in it gets hit.",
+ 		def = { where = "target", target = "random", n = 1, step = 2, dur = 10 },
+ 		fields = { { k = "id", kind = "pick", search = 3, filter = "aoe", label = "Which area spell?", hint = "only spells with area damage (the radius is in the list)" },
+-			{ k = "where", kind = "choice", list = "HAZARD_WHERE", label = "Wo?" }, { k = "dur", kind = "num", label = "How long (seconds)?" } } },
++			{ k = "where", kind = "choice", list = "HAZARD_WHERE", label = WE_L("Wo?") }, { k = "dur", kind = "num", label = "How long (seconds)?" } } },
+ 	{ t = "buff", key = "buffself", title = "Boss buffs itself", desc = "The boss gets a buff, e.g. more damage or speed.",
+ 		def = { lv = 0, dur = -1, target = "self" }, fields = { { k = "id", kind = "pick", search = 4, label = "Which buff?", hint = "only real buffs, no damage effects" } } },
+ 	{ t = "buff", key = "debuff", title = "Weaken players (debuff)", desc = "Players get a debuff (poison, slow ...).",
 diff --git a/Resource/interface/addons/WorldEditor/WorldEditor.lua b/Resource/interface/addons/WorldEditor/WorldEditor.lua
-index 51df70b..d7fa884 100644
+index 51df70b..f63d916 100644
 --- a/Resource/interface/addons/WorldEditor/WorldEditor.lua
 +++ b/Resource/interface/addons/WorldEditor/WorldEditor.lua
-@@ -630,26 +630,35 @@ local function BuildObjectPage(root)
+@@ -54,40 +54,40 @@ local Styles = {
+ 
+ local Flags = {
+ 	-- bit, label, explanation (bit 4 "save" is the checkbox at the bottom)
+-	{ 0, "Sichtbar", "Das Objekt wird angezeigt." },
+-	{ 1, "Anklickbar", "Spieler können es anklicken und als Ziel wählen." },
+-	{ 2, "Blockiert", "Andere Figuren können nicht hindurchlaufen." },
+-	{ 3, "Schwerkraft", "Steht auf dem Boden; ohne: die Höhe bleibt, wie gesetzt." },
+-	{ 5, "Widerstand", "Hat einen Widerstand (Drag)." },
+-	{ 6, "GM-unsichtbar", "Völlig unsichtbar (nur für GMs)." },
+-	{ 7, "Zonenweit sichtbar", "Überall in der Zone sichtbar, nicht nur in der Nähe." },
+-	{ 8, "Drehen gesperrt", "Die Blickrichtung ändert sich nie." },
+-	{ 9, "Per GM versteckt", "Mit GM-Befehl versteckt." },
+-	{ 10, "Entfernbar", "Kann entfernt werden (Gildenbauten)." },
+-	{ 11, "Stärke vom Besitzer", "Nutzt die Werte seines Besitzers." },
+-	{ 12, "Ignoriert NPC-Kills", "Wird von NPCs nicht getötet." },
+-	{ 13, "Für Feinde unsichtbar", "Gegner sehen das Objekt nicht." },
+-	{ 14, "Keine HP-Leiste", "Zeigt keinen Lebensbalken." },
+-	{ 15, "Höhe nicht korrigieren", "Die Y-Achse wird nicht an den Boden angepasst." },
+-	{ 16, "Schlägt zurück", "Greift an, wenn es angegriffen wird." },
+-	{ 17, "Bewegt sich", "Läuft herum oder folgt seinen Wegpunkten." },
+-	{ 18, "Aggressiv", "Sucht von sich aus Feinde." },
+-	{ 19, "Respawnt", "Erscheint nach dem Tod wieder." },
+-	{ 20, "Angreifbar", "Kann bekämpft werden." },
+-	{ 21, "Flieht", "Läuft bei wenig Leben weg." },
+-	{ 22, "Nicht suchbar", "Wird von anderen nicht als Feind gesucht." },
+-	{ 23, "Am Boden ausrichten", "Neigt sich wie der Boden." },
+-	{ 24, "Name versteckt", "Kein Name über dem Kopf." },
+-	{ 25, "Nicht auf Minimap", "Erscheint nicht auf der Minikarte." },
+-	{ 26, "Porträt anzeigen", "Beim Anklicken erscheint das Porträt." },
+-	{ 27, "Kollisions-Skript", "Startet ein Skript bei Berührung." },
+-	{ 28, "Schatztruhe", "Verhält sich wie eine Truhe." },
+-	{ 29, "Haustier", "Ist ein Haustier." },
+-	{ 30, "Aktion gesperrt", "Spielt vorübergehend keine Aktionen." },
+-	{ 31, "Keine Bewegungspakete", "Fahrzeuge: sendet keine Bewegung." },
++	{ 0, WE_L("Sichtbar"), WE_L("Das Objekt wird angezeigt.") },
++	{ 1, WE_L("Anklickbar"), WE_L("Spieler können es anklicken und als Ziel wählen.") },
++	{ 2, WE_L("Blockiert"), WE_L("Andere Figuren können nicht hindurchlaufen.") },
++	{ 3, WE_L("Schwerkraft"), WE_L("Steht auf dem Boden; ohne: die Höhe bleibt, wie gesetzt.") },
++	{ 5, WE_L("Widerstand"), WE_L("Hat einen Widerstand (Drag).") },
++	{ 6, WE_L("GM-unsichtbar"), WE_L("Völlig unsichtbar (nur für GMs).") },
++	{ 7, WE_L("Zonenweit sichtbar"), WE_L("Überall in der Zone sichtbar, nicht nur in der Nähe.") },
++	{ 8, WE_L("Drehen gesperrt"), WE_L("Die Blickrichtung ändert sich nie.") },
++	{ 9, WE_L("Per GM versteckt"), WE_L("Mit GM-Befehl versteckt.") },
++	{ 10, WE_L("Entfernbar"), WE_L("Kann entfernt werden (Gildenbauten).") },
++	{ 11, WE_L("Stärke vom Besitzer"), WE_L("Nutzt die Werte seines Besitzers.") },
++	{ 12, WE_L("Ignoriert NPC-Kills"), WE_L("Wird von NPCs nicht getötet.") },
++	{ 13, WE_L("Für Feinde unsichtbar"), WE_L("Gegner sehen das Objekt nicht.") },
++	{ 14, WE_L("Keine HP-Leiste"), WE_L("Zeigt keinen Lebensbalken.") },
++	{ 15, WE_L("Höhe nicht korrigieren"), WE_L("Die Y-Achse wird nicht an den Boden angepasst.") },
++	{ 16, WE_L("Schlägt zurück"), WE_L("Greift an, wenn es angegriffen wird.") },
++	{ 17, WE_L("Bewegt sich"), WE_L("Läuft herum oder folgt seinen Wegpunkten.") },
++	{ 18, WE_L("Aggressiv"), WE_L("Sucht von sich aus Feinde.") },
++	{ 19, WE_L("Respawnt"), WE_L("Erscheint nach dem Tod wieder.") },
++	{ 20, WE_L("Angreifbar"), WE_L("Kann bekämpft werden.") },
++	{ 21, WE_L("Flieht"), WE_L("Läuft bei wenig Leben weg.") },
++	{ 22, WE_L("Nicht suchbar"), WE_L("Wird von anderen nicht als Feind gesucht.") },
++	{ 23, WE_L("Am Boden ausrichten"), WE_L("Neigt sich wie der Boden.") },
++	{ 24, WE_L("Name versteckt"), WE_L("Kein Name über dem Kopf.") },
++	{ 25, WE_L("Nicht auf Minimap"), WE_L("Erscheint nicht auf der Minikarte.") },
++	{ 26, WE_L("Porträt anzeigen"), WE_L("Beim Anklicken erscheint das Porträt.") },
++	{ 27, WE_L("Kollisions-Skript"), WE_L("Startet ein Skript bei Berührung.") },
++	{ 28, WE_L("Schatztruhe"), WE_L("Verhält sich wie eine Truhe.") },
++	{ 29, WE_L("Haustier"), WE_L("Ist ein Haustier.") },
++	{ 30, WE_L("Aktion gesperrt"), WE_L("Spielt vorübergehend keine Aktionen.") },
++	{ 31, WE_L("Keine Bewegungspakete"), WE_L("Fahrzeuge: sendet keine Bewegung.") },
+ };
+ 
+-local MoveTypes = { [0] = "Keine", [1] = "Gehen", [2] = "Rennen", [3] = "Zufällig" };
++local MoveTypes = { [0] = WE_L("Keine"), [1] = WE_L("Gehen"), [2] = WE_L("Rennen"), [3] = WE_L("Zufällig") };
+ 
+ -- --------------------------------------------------------------------------------------------
+ -- Small helpers
+@@ -191,7 +191,7 @@ end
+ 
+ local function Tex(name, parent, x, y, w, h, layer)
+ 	local t = CreateUIComponent("Texture", name, parent, nil, layer);
+-	if (not t) then error("Texture " .. name .. " konnte nicht erstellt werden"); end
++	if (not t) then error(WE_L("Texture ") .. name .. WE_L(" konnte nicht erstellt werden")); end
+ 	t:SetFile(WHITE);
+     Place(t,parent,x,y,w,h);
+     -- Free-standing textures must be attached to a draw layer. Button state
+@@ -211,7 +211,7 @@ local FONT="Interface\\AddOns\\WorldEditor\\GMAssets20261126V2\\sans.ttf";
+ local FONT_BOLD="Interface\\AddOns\\WorldEditor\\GMAssets20261126V2\\semibold.ttf";
+ local function Font(name, parent, justify, layer, size, weight)
+ 	local fs = CreateUIComponent("FontString", name, parent, nil, layer or 3);
+-	if (not fs) then error("FontString " .. name .. " konnte nicht erstellt werden"); end
++	if (not fs) then error("FontString " .. name .. WE_L(" konnte nicht erstellt werden")); end
+ 	local ok,loaded=pcall(function() return fs:SetFont(weight=="BOLD" and FONT_BOLD or FONT,size or 13,"NORMAL","NONE");end);
+     if not ok or loaded==false then fs:SetFont("Fonts\\DFHEIMDU.TTF",size or 12,weight or "NORMAL","NONE");end
+     pcall(function() fs:SetJustifyHType(justify or "LEFT");end);
+@@ -223,7 +223,7 @@ end
+ 
+ local function Box(name, parent, x, y, w, h, bg, edge, alpha)
+ 	local f = CreateUIComponent("Frame", name, parent, "WE_BoxTemplate");
+-	if (not f) then error("Frame " .. name .. " konnte nicht erstellt werden"); end
++	if (not f) then error("Frame " .. name .. WE_L(" konnte nicht erstellt werden")); end
+     w,h=Place(f,parent,x,y,w,h);
+     f:SetBackdropTileAlpha(0);f:SetBackdropEdgeAlpha(0);
+     if alpha~=0 then
+@@ -268,7 +268,7 @@ end
+ -- A clickable area with its own background, pressed and hover textures.
+ local function Clickable(name, parent, x, y, w, h)
+ 	local b = CreateUIComponent("Button", name, parent, "WE_ButtonTemplate");
+-	if (not b) then error("Button " .. name .. " konnte nicht erstellt werden"); end
++	if (not b) then error("Button " .. name .. WE_L(" konnte nicht erstellt werden")); end
+ 	w,h=Place(b,parent,x,y,w,h);
+ 	local normal = Tex(name .. "N", name, 0, 0, w, h);
+ 	local pushed = Tex(name .. "P", name, 0, 0, w, h);
+@@ -317,7 +317,7 @@ end
+ 
+ local function Edit(name, parent, x, y, w, h, onEnter, tip, onChange)
+ 	local e = CreateUIComponent("EditBox", name, parent, "WE_EditTemplate");
+-	if (not e) then error("EditBox " .. name .. " konnte nicht erstellt werden"); end
++	if (not e) then error("EditBox " .. name .. WE_L(" konnte nicht erstellt werden")); end
+ 	-- Runtime templates are unavailable after the UI XML parser is released.
+ 	e:SetKeyboardEnable(true);
+ 	e:SetKeyboardInputEnable(true);
+@@ -441,7 +441,7 @@ function WE_ScaleUpdate()
+ 	if (not s.moved) then return; end
+ 	local factor = ((s.w + dx) / s.w + (s.h + dy) / s.h) / 2;
+ 	local scale = ApplyScale(s.scale * factor, true);
+-	ScaleStatus(string.format("Fenstergröße %d %%", math.floor(scale * 100 + 0.5)));
++	ScaleStatus(string.format(WE_L("Fenstergröße %d %%"), math.floor(scale * 100 + 0.5)));
+ end
+ 
+ function WE_ScaleEnd()
+@@ -449,13 +449,13 @@ function WE_ScaleEnd()
+ 	WE.scaling = nil;
+ 	if (s and not s.moved) then
+ 		ApplyScale(1, true);
+-		ScaleStatus("Fenstergröße 100 %");
++		ScaleStatus(WE_L("Fenstergröße 100 %"));
+ 	end
+ end
+ 
+ function WE_OnDown(this)
+ 	if (this:GetName() == "WE_ScaleGrip") then
+-		if (IsShiftKeyDown()) then WE_ScaleBegin(); else ScaleStatus("Zum Skalieren Shift gedrückt halten und ziehen."); end
++		if (IsShiftKeyDown()) then WE_ScaleBegin(); else ScaleStatus(WE_L("Zum Skalieren Shift gedrückt halten und ziehen.")); end
+ 		return;
+ 	end
+ 	local f = WE.holds[this:GetName()];
+@@ -531,41 +531,41 @@ local function BuildHeader(root)
+     Place(drag,root,16,8,992,60);drag:SetMouseEnable(true);
+     Scripts(drag,{OnMouseDown='if key=="LBUTTON" then WorldEditor_Frame:StartMoving();end',OnMouseUp='WorldEditor_Frame:StopMovingOrSizing();',OnHide='WorldEditor_Frame:StopMovingOrSizing();'});
+     Label("WE_MainTitle",root,26,17,600,32,"WORLD EDITOR",C.text,24);
+-    Label("WE_MainSubtitle",root,28,51,650,18,"GM-WERKZEUGE  /  ALTGOLD",C.muted,11);
+-    Label("WE_NavHeading","WE_Sidebar",14,14,140,18,"WERKZEUGE",C.muted,11);
++    Label("WE_MainSubtitle",root,28,51,650,18,WE_L("GM-WERKZEUGE  /  ALTGOLD"),C.muted,11);
++    Label("WE_NavHeading","WE_Sidebar",14,14,140,18,WE_L("WERKZEUGE"),C.muted,11);
+     local keys={"object","props","waypoints","create","markers","weather","apparition","travel"};
+-    local names={"Objekt","Details","Wegpunkte","Erstellen","Marker","Wetter","Rauchflug","Reisen"};
++    local names={WE_L("Objekt"),WE_L("Details"),WE_L("Wegpunkte"),WE_L("Erstellen"),WE_L("Marker"),WE_L("Wetter"),WE_L("Rauchflug"),WE_L("Reisen")};
+     for i,key in ipairs(keys) do
+         local b=Button("WE_Tab_"..key,"WE_Sidebar",10,44+(i-1)*46,148,38,names[i],"tab",function() WE_SetTab(key);end,names[i]);
+         local label=WE.labels[b:GetName()];label:SetJustifyHType("LEFT");Place(label,b:GetName(),15,10,123,20);
+     end
+-    Label("WE_NavHelp","WE_Sidebar",14,454,140,104,"/we  Editor öffnen\n\nFenster oben ziehen.\nShift + Griff: Größe ändern.",C.muted,12);
++    Label("WE_NavHelp","WE_Sidebar",14,454,140,104,WE_L("/we  Editor öffnen\n\nFenster oben ziehen.\nShift + Griff: Größe ändern."),C.muted,12);
+     Label("WE_SkinVersion",root,28,792,152,18,"ALTGOLD 3.0",C.title,11);
+-    Button("WE_Close",root,1066,22,30,30,"","ghost",function() WorldEditor_Frame:Hide();end,"Schließen");
+-    Button("WE_ScaleGrip",root,1026,22,30,30,"","ghost",nil,"Shift gedrückt halten und ziehen: Fenstergröße ändern. Shift + Klick: Standardgröße.");
++    Button("WE_Close",root,1066,22,30,30,"","ghost",function() WorldEditor_Frame:Hide();end,WE_L("Schließen"));
++    Button("WE_ScaleGrip",root,1026,22,30,30,"","ghost",nil,WE_L("Shift gedrückt halten und ziehen: Fenstergröße ändern. Shift + Klick: Standardgröße."));
+     for _,entry in ipairs({{"WE_Close","close"},{"WE_ScaleGrip","scale"}}) do
+         local t=WE.tex[entry[1]];for i=1,3 do Skin(t[i],entry[2],30,30);end
+     end
+     Label("WE_ActiveTitle",root,208,79,648,21,"",C.title,16);
+     Box("WE_Context",root,880,434,216,298,C.card,C.edge,1);
+-    Label("WE_ContextHeading","WE_Context",16,16,184,18,"ARBEITSABLAUF",C.title,11);
++    Label("WE_ContextHeading","WE_Context",16,16,184,18,WE_L("ARBEITSABLAUF"),C.title,11);
+     Label("WE_ContextTitle","WE_Context",16,44,184,44,"",C.text,17);
+     Label("WE_ContextBody","WE_Context",16,98,184,184,"",C.muted,13);
+ end
+ 
+ local Contexts={
+- object={"Objekt bearbeiten","Objekt auswählen, Position prüfen und mit festen Schritten ausrichten.\n\nGedrückt halten wiederholt Bewegung und Drehung.\n\nÄnderungen unten speichern."},
+- props={"Eigenschaften","Vorlage, Name und Skript bearbeiten. Die Schalter steuern das Verhalten.\n\nBoss-Kampf öffnet den verknüpften Kampf-Editor.\n\nÄnderungen unten speichern."},
+- waypoints={"Routen planen","Wegpunkte auswählen oder hinzufügen. Reihenfolge und Verhalten pro Punkt bearbeiten.\n\nRoute speichern überträgt die gesamte Route."},
+- create={"Objekte erstellen","Nach Name oder ID suchen und einen Eintrag auswählen.\n\nVor dir erstellen oder per Klick stempeln.\n\nDauerhaft speichern steuert den Datenbank-Eintrag."},
+- markers={"Marker verwalten","Gruppe auswählen oder anlegen. Marker ergänzen, versetzen und entfernen.\n\nGruppe speichern überträgt alle Marker."},
+- weather={"Map-Umgebung","Wetter wählen und Stärke, Übergang und Dauer einstellen.\n\nAuf Map anwenden sendet die Änderung an den Server.\n\nMap-Standard stellt die normale Umgebung wieder her."},
+- apparition={"Rauchflug","Stil und Flugwerte für diese Map konfigurieren.\n\nLeertaste halten: fliegen.\nLoslassen: erscheinen.\n\nServerwerte laden holt die aktuellen Einstellungen."},
+- travel={"Rauchreisen","Start-NPC wählen, Aufnahme starten und zum Ziel fliegen.\n\nAufnahme stoppen, Ziel-NPC zuordnen und speichern.\n\nDie Routenliste enthält die gespeicherten Reisen."}
++ object={WE_L("Objekt bearbeiten"),WE_L("Objekt auswählen, Position prüfen und mit festen Schritten ausrichten.\n\nGedrückt halten wiederholt Bewegung und Drehung.\n\nÄnderungen unten speichern.")},
++ props={WE_L("Eigenschaften"),WE_L("Vorlage, Name und Skript bearbeiten. Die Schalter steuern das Verhalten.\n\nBoss-Kampf öffnet den verknüpften Kampf-Editor.\n\nÄnderungen unten speichern.")},
++ waypoints={WE_L("Routen planen"),WE_L("Wegpunkte auswählen oder hinzufügen. Reihenfolge und Verhalten pro Punkt bearbeiten.\n\nRoute speichern überträgt die gesamte Route.")},
++ create={WE_L("Objekte erstellen"),WE_L("Nach Name oder ID suchen und einen Eintrag auswählen.\n\nVor dir erstellen oder per Klick stempeln.\n\nDauerhaft speichern steuert den Datenbank-Eintrag.")},
++ markers={WE_L("Marker verwalten"),WE_L("Gruppe auswählen oder anlegen. Marker ergänzen, versetzen und entfernen.\n\nGruppe speichern überträgt alle Marker.")},
++ weather={WE_L("Map-Umgebung"),WE_L("Wetter wählen und Stärke, Übergang und Dauer einstellen.\n\nAuf Map anwenden sendet die Änderung an den Server.\n\nMap-Standard stellt die normale Umgebung wieder her.")},
++ apparition={WE_L("Rauchflug"),WE_L("Stil und Flugwerte für diese Map konfigurieren.\n\nLeertaste halten: fliegen.\nLoslassen: erscheinen.\n\nServerwerte laden holt die aktuellen Einstellungen.")},
++ travel={WE_L("Rauchreisen"),WE_L("Start-NPC wählen, Aufnahme starten und zum Ziel fliegen.\n\nAufnahme stoppen, Ziel-NPC zuordnen und speichern.\n\nDie Routenliste enthält die gespeicherten Reisen.")}
+ };
+ function WE_GMSetContext(tab)
+     local c=Contexts[tab] or Contexts.object;
+-    WE_ActiveTitleText:SetText(({object="Objekt",props="Details",waypoints="Wegpunkte",create="Erstellen",markers="Marker",weather="Wetter",apparition="Rauchflug",travel="Reisen"})[tab] or "World Editor");
++    WE_ActiveTitleText:SetText(({object=WE_L("Objekt"),props=WE_L("Details"),waypoints=WE_L("Wegpunkte"),create=WE_L("Erstellen"),markers=WE_L("Marker"),weather=WE_L("Wetter"),apparition=WE_L("Rauchflug"),travel=WE_L("Reisen")})[tab] or "World Editor");
+     WE_ContextTitleText:SetText(c[1]);WE_ContextBodyText:SetText(c[2]);
+     local full=tab=="weather" or tab=="apparition" or tab=="travel";
+     local h=full and 620 or 298;Place(WE_Context,"WorldEditor_Frame",880,full and 112 or 434,216,h);
+@@ -574,82 +574,91 @@ end
+ 
+ local function BuildCard(root)
+     Box("WE_Card",root,880,112,216,306,C.card,C.edge,1);
+-    Label("WE_SelectionHeading","WE_Card",16,16,184,18,"AUSWAHL",C.title,11);
++    Label("WE_SelectionHeading","WE_Card",16,16,184,18,WE_L("AUSWAHL"),C.title,11);
+     Label("WE_SelName","WE_Card",16,44,184,56,"",C.text,18);
+     Label("WE_SelBadge","WE_Card",16,104,184,18,"",C.title,12);
+     Label("WE_SelInfo","WE_Card",16,134,184,88,"",C.muted,12);
+-    Button("WE_BtnTarget","WE_Card",14,230,188,28,"Ziel übernehmen","normal",function() WorldEditor_SelectTarget();WE_Refresh();end,"Aktuelles Ziel auswählen");
+-    Button("WE_BtnDeselect","WE_Card",14,266,90,26,"Abwählen","normal",function() WorldEditor_Deselect();WE_Refresh();end,"Auswahl aufheben");
+-    Button("WE_BtnGoTo","WE_Card",112,266,90,26,"Zum Objekt","normal",function() WorldEditor_GoTo();end,"Zum ausgewählten Objekt teleportieren");
++    Button("WE_BtnTarget","WE_Card",14,230,188,28,WE_L("Ziel übernehmen"),"normal",function() WorldEditor_SelectTarget();WE_Refresh();end,WE_L("Aktuelles Ziel auswählen"));
++    Button("WE_BtnDeselect","WE_Card",14,266,90,26,WE_L("Abwählen"),"normal",function() WorldEditor_Deselect();WE_Refresh();end,WE_L("Auswahl aufheben"));
++    Button("WE_BtnGoTo","WE_Card",112,266,90,26,WE_L("Zum Objekt"),"normal",function() WorldEditor_GoTo();end,WE_L("Zum ausgewählten Objekt teleportieren"));
+ end
+ 
+ local function BuildObjectPage(root)
+ 	local p = "WE_PageObject";
+ 	Page(p, root, 12, 194, 446, 500);
+-	Section("WE_ObjPosSec", p, 0, 0, 446, "Position");
+-	local labels = { "X", "Y (Höhe)", "Z", "Richtung °" };
++	Section("WE_ObjPosSec", p, 0, 0, 446, WE_L("Position"));
++	local labels = { "X", WE_L("Y (Höhe)"), "Z", WE_L("Richtung °") };
+ 	local fields = { "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir" };
+ 	for i = 1, 4 do
+ 		Label(fields[i] .. "Label", p, (i - 1) * 112, 26, 108, 14, labels[i], C.muted, 11);
+ 		Edit(fields[i], p, (i - 1) * 112, 42, 106, 24, function() WE_ApplyNumbers(); end,
+-			"Exakter Wert. Enter übernimmt.");
++			WE_L("Exakter Wert. Enter übernimmt."));
+ 	end
+-	Button("WE_ObjSetNumbers", p, 0, 72, 218, 24, "Zahlen setzen", "accent", function() WE_ApplyNumbers(); end);
+-	Button("WE_ObjMyPos", p, 224, 72, 218, 24, "Meine Position eintragen", "normal", function() WE_FillPlayerPosition(); end,
+-		"Schreibt deine Position und Blickrichtung in die Felder. \"Zahlen setzen\" übernimmt sie.");
++	Button("WE_ObjSetNumbers", p, 0, 72, 218, 24, WE_L("Zahlen setzen"), "accent", function() WE_ApplyNumbers(); end);
++	Button("WE_ObjMyPos", p, 224, 72, 218, 24, WE_L("Meine Position eintragen"), "normal", function() WE_FillPlayerPosition(); end,
++		WE_L("Schreibt deine Position und Blickrichtung in die Felder. \"Zahlen setzen\" übernimmt sie."));
+ 
+-	Section("WE_ObjMoveSec", p, 0, 108, 446, "Bewegen");
+-	Label("WE_ObjStepLabel", p, 0, 136, 70, 16, "Schritt", C.muted, 12);
++	Section("WE_ObjMoveSec", p, 0, 108, 446, WE_L("Bewegen"));
++	Label("WE_ObjStepLabel", p, 0, 136, 70, 16, WE_L("Schritt"), C.muted, 12);
+ 	for i = 1, table.getn(WE.steps) do
+ 		local index = i;
+ 		Button("WE_ObjStep" .. i, p, 64 + (i - 1) * 76, 132, 72, 22, tostring(WE.steps[i]), "normal", function() WE_SetStep(index); end,
+-			"Weite eines Schritts in Spieleinheiten.");
++			WE_L("Weite eines Schritts in Spieleinheiten."));
+ 	end
+ 	local pad = {
+-		{ "Vor", 1, 0, 0, "Vom Betrachter weg. Gedrückt halten wiederholt." },
+-		{ "Zurück", -1, 0, 0, "Zum Betrachter hin." },
+-		{ "Hoch", 0, 0, 1, "Nach oben. Bodenhalten gilt dann für diesen Schritt nicht." },
+-		{ "Links", 0, -1, 0, "Nach links, wie die Kamera schaut." },
+-		{ "Rechts", 0, 1, 0, "Nach rechts, wie die Kamera schaut." },
+-		{ "Runter", 0, 0, -1, "Nach unten." },
++		{ WE_L("Vor"), 1, 0, 0, WE_L("Vom Betrachter weg. Gedrückt halten wiederholt.") },
++		{ WE_L("Zurück"), -1, 0, 0, WE_L("Zum Betrachter hin.") },
++		{ WE_L("Hoch"), 0, 0, 1, WE_L("Nach oben. Bodenhalten gilt dann für diesen Schritt nicht.") },
++		{ WE_L("Links"), 0, -1, 0, WE_L("Nach links, wie die Kamera schaut.") },
++		{ WE_L("Rechts"), 0, 1, 0, WE_L("Nach rechts, wie die Kamera schaut.") },
++		{ WE_L("Runter"), 0, 0, -1, WE_L("Nach unten.") },
+ 	};
+ 	for i = 1, 6 do
+ 		local d = pad[i];
+ 		HoldButton("WE_ObjPad" .. i, p, math.fmod(i - 1, 3) * 149, 162 + math.floor((i - 1) / 3) * 28, 145, 24, d[1],
+ 			function() WorldEditor_Nudge(d[2] * WE.step, d[3] * WE.step, d[4] * WE.step); end, d[5]);
+ 	end
+-	Label("WE_ObjRotLabel", p, 0, 226, 70, 16, "Drehen", C.muted, 12);
++	Label("WE_ObjRotLabel", p, 0, 226, 70, 16, WE_L("Drehen"), C.muted, 12);
+ 	local turns = { -90, -15, -1, 1, 15, 90 };
+ 	for i = 1, 6 do
+ 		local t = turns[i];
+ 		local text = (t > 0 and "+" or "") .. t .. "°";
+ 		if (t == 1 or t == -1) then
+ 			HoldButton("WE_ObjRot" .. i, p, 64 + (i - 1) * 64, 222, 60, 22, text, function() WorldEditor_Rotate(t); end,
+-				"Gedrückt halten dreht weiter.");
++				WE_L("Gedrückt halten dreht weiter."));
+ 		else
  			Button("WE_ObjRot" .. i, p, 64 + (i - 1) * 64, 222, 60, 22, text, "normal", function() WorldEditor_Rotate(t); end);
  		end
  	end
 -	Button("WE_ObjPlace", p, 0, 254, 218, 24, "Mit Maus platzieren", "normal", function() WorldEditor_BeginPlace(); end,
+-		"Das Objekt folgt der Maus; Linksklick setzt es ab.");
+-	Button("WE_ObjGround", p, 224, 254, 218, 24, "Auf den Boden", "normal", function() WorldEditor_Ground(); end);
+-	Button("WE_ObjBring", p, 0, 282, 218, 24, "Zu mir holen", "normal", function() WorldEditor_BringToPlayer(); end,
+-		"Setzt das Objekt an deine Position, mit deiner Blickrichtung.");
+-	Button("WE_ObjFace", p, 224, 282, 218, 24, "Zu mir drehen", "normal", function() WorldEditor_FacePlayer(); end);
+-	Check("WE_OptGround", p, 2, 316, "Am Boden halten", function(c) WorldEditor_SetOption("ground", Checked(c)); end,
+-		"Beim Verschieben bleibt das Objekt auf dem Boden.", 190);
+-	Check("WE_OptAlign", p, 226, 316, "An Hang ausrichten", function(c) WorldEditor_SetOption("align", Checked(c)); end,
+-		"Das Objekt neigt sich wie der Boden darunter.", 190);
+-
+-	Section("WE_ObjNearSec", p, 0, 344, 446, "In der Nähe");
+-	local count = Label("WE_ObjNearCount", p, 246, 344, 200, 16, "", C.muted, 11);
 +	-- size of the placed object, saved with it; the lower edge of a portal stays where it is
-+	Label("WE_ObjSizeLabel", p, 0, 255, 60, 16, "Größe %", C.muted, 12);
-+	Edit("WE_ObjSize", p, 64, 250, 106, 24, function() WE_ApplyNumbers(); end, "Größe in Prozent, 5 bis 2000. 100 = normal. Enter übernimmt.");
++	Label("WE_ObjSizeLabel", p, 0, 255, 60, 16, WE_L("Größe %"), C.muted, 12);
++	Edit("WE_ObjSize", p, 64, 250, 106, 24, function() WE_ApplyNumbers(); end, WE_L("Größe in Prozent, 5 bis 2000. 100 = normal. Enter übernimmt."));
 +	local sizes = { -10, -1, 1, 10 };
 +	for i = 1, 4 do
 +		local t = sizes[i];
 +		HoldButton("WE_ObjSize" .. i, p, 192 + (i - 1) * 64, 251, 60, 22, (t > 0 and "+" or "") .. t, function() WE_ChangeSize(t); end,
-+			"Größe in Prozent ändern. Gedrückt halten wiederholt.");
++			WE_L("Größe in Prozent ändern. Gedrückt halten wiederholt."));
 +	end
-+	Button("WE_ObjPlace", p, 0, 282, 218, 24, "Mit Maus platzieren", "normal", function() WorldEditor_BeginPlace(); end,
- 		"Das Objekt folgt der Maus; Linksklick setzt es ab.");
--	Button("WE_ObjGround", p, 224, 254, 218, 24, "Auf den Boden", "normal", function() WorldEditor_Ground(); end);
--	Button("WE_ObjBring", p, 0, 282, 218, 24, "Zu mir holen", "normal", function() WorldEditor_BringToPlayer(); end,
-+	Button("WE_ObjGround", p, 224, 282, 218, 24, "Auf den Boden", "normal", function() WorldEditor_Ground(); end);
-+	Button("WE_ObjBring", p, 0, 310, 218, 24, "Zu mir holen", "normal", function() WorldEditor_BringToPlayer(); end,
- 		"Setzt das Objekt an deine Position, mit deiner Blickrichtung.");
--	Button("WE_ObjFace", p, 224, 282, 218, 24, "Zu mir drehen", "normal", function() WorldEditor_FacePlayer(); end);
--	Check("WE_OptGround", p, 2, 316, "Am Boden halten", function(c) WorldEditor_SetOption("ground", Checked(c)); end,
-+	Button("WE_ObjFace", p, 224, 310, 218, 24, "Zu mir drehen", "normal", function() WorldEditor_FacePlayer(); end);
-+	Check("WE_OptGround", p, 2, 344, "Am Boden halten", function(c) WorldEditor_SetOption("ground", Checked(c)); end,
- 		"Beim Verschieben bleibt das Objekt auf dem Boden.", 190);
--	Check("WE_OptAlign", p, 226, 316, "An Hang ausrichten", function(c) WorldEditor_SetOption("align", Checked(c)); end,
-+	Check("WE_OptAlign", p, 226, 344, "An Hang ausrichten", function(c) WorldEditor_SetOption("align", Checked(c)); end,
- 		"Das Objekt neigt sich wie der Boden darunter.", 190);
- 
--	Section("WE_ObjNearSec", p, 0, 344, 446, "In der Nähe");
--	local count = Label("WE_ObjNearCount", p, 246, 344, 200, 16, "", C.muted, 11);
-+	Section("WE_ObjNearSec", p, 0, 372, 446, "In der Nähe");
++	Button("WE_ObjPlace", p, 0, 282, 218, 24, WE_L("Mit Maus platzieren"), "normal", function() WorldEditor_BeginPlace(); end,
++		WE_L("Das Objekt folgt der Maus; Linksklick setzt es ab."));
++	Button("WE_ObjGround", p, 224, 282, 218, 24, WE_L("Auf den Boden"), "normal", function() WorldEditor_Ground(); end);
++	Button("WE_ObjBring", p, 0, 310, 218, 24, WE_L("Zu mir holen"), "normal", function() WorldEditor_BringToPlayer(); end,
++		WE_L("Setzt das Objekt an deine Position, mit deiner Blickrichtung."));
++	Button("WE_ObjFace", p, 224, 310, 218, 24, WE_L("Zu mir drehen"), "normal", function() WorldEditor_FacePlayer(); end);
++	Check("WE_OptGround", p, 2, 344, WE_L("Am Boden halten"), function(c) WorldEditor_SetOption("ground", Checked(c)); end,
++		WE_L("Beim Verschieben bleibt das Objekt auf dem Boden."), 190);
++	Check("WE_OptAlign", p, 226, 344, WE_L("An Hang ausrichten"), function(c) WorldEditor_SetOption("align", Checked(c)); end,
++		WE_L("Das Objekt neigt sich wie der Boden darunter."), 190);
++
++	Section("WE_ObjNearSec", p, 0, 372, 446, WE_L("In der Nähe"));
 +	local count = Label("WE_ObjNearCount", p, 246, 372, 200, 16, "", C.muted, 11);
  	pcall(function() count:SetJustifyHType("RIGHT"); end);
 -	Edit("WE_ObjFilter", p, 0, 368, 370, 24, nil, "Nach Name oder ID filtern.", function() WE.nearPage = 1; WE_RefreshNearby(); end);
 -	Button("WE_ObjNearPrev", p, 374, 368, 34, 24, "<", "normal", function() WE.nearPage = WE.nearPage - 1; WE_RefreshNearby(); end);
 -	Button("WE_ObjNearNext", p, 412, 368, 34, 24, ">", "normal", function() WE.nearPage = WE.nearPage + 1; WE_RefreshNearby(); end);
-+	Edit("WE_ObjFilter", p, 0, 396, 370, 24, nil, "Nach Name oder ID filtern.", function() WE.nearPage = 1; WE_RefreshNearby(); end);
++	Edit("WE_ObjFilter", p, 0, 396, 370, 24, nil, WE_L("Nach Name oder ID filtern."), function() WE.nearPage = 1; WE_RefreshNearby(); end);
 +	Button("WE_ObjNearPrev", p, 374, 396, 34, 24, "<", "normal", function() WE.nearPage = WE.nearPage - 1; WE_RefreshNearby(); end);
 +	Button("WE_ObjNearNext", p, 412, 396, 34, 24, ">", "normal", function() WE.nearPage = WE.nearPage + 1; WE_RefreshNearby(); end);
  	for i = 1, 4 do
@@ -50,8 +426,597 @@ index 51df70b..d7fa884 100644
  			local id = WE.nearRows[index];
  			if (id) then WorldEditor_Select(id); WE_Refresh(); WE_RefreshNearby(); end
  		end);
-@@ -1225,12 +1234,12 @@ function WE_Refresh()
- 		Status(text, level);
+@@ -659,28 +668,28 @@ end
+ local function BuildPropsPage(root)
+ 	local p = "WE_PageProps";
+ 	Page(p, root, 12, 194, 446, 500);
+-	Section("WE_PropSec", p, 0, 0, 446, "Daten");
+-	Label("WE_PropOrgLabel", p, 0, 26, 120, 14, "Vorlage (ID)", C.muted, 11);
+-	Edit("WE_PropOrg", p, 0, 42, 120, 24, nil, "Welches Objekt aus der Datenbank (Modell, Werte). Speichern tauscht es aus.",
++	Section("WE_PropSec", p, 0, 0, 446, WE_L("Daten"));
++	Label("WE_PropOrgLabel", p, 0, 26, 120, 14, WE_L("Vorlage (ID)"), C.muted, 11);
++	Edit("WE_PropOrg", p, 0, 42, 120, 24, nil, WE_L("Welches Objekt aus der Datenbank (Modell, Werte). Speichern tauscht es aus."),
+ 		function() WE_UpdateTemplateName(); end);
+ 	Label("WE_PropOrgName", p, 128, 47, 318, 16, "", C.muted, 12);
+-	Label("WE_PropNameLabel", p, 0, 72, 200, 14, "Name (leer = Name der Vorlage)", C.muted, 11);
++	Label("WE_PropNameLabel", p, 0, 72, 200, 14, WE_L("Name (leer = Name der Vorlage)"), C.muted, 11);
+ 	Edit("WE_PropName", p, 0, 88, 446, 24);
+-	Label("WE_PropPlotLabel", p, 0, 118, 300, 14, "Skript (AutoPlot)", C.muted, 11);
+-	Edit("WE_PropPlot", p, 0, 134, 446, 24, nil, "Lua-Funktion, die beim Erscheinen des Objekts läuft.");
++	Label("WE_PropPlotLabel", p, 0, 118, 300, 14, WE_L("Skript (AutoPlot)"), C.muted, 11);
++	Edit("WE_PropPlot", p, 0, 134, 446, 24, nil, WE_L("Lua-Funktion, die beim Erscheinen des Objekts läuft."));
+ 	-- boss fight creator (BossForge.lua): builds a fight and sets this script to BossForge_<id>
+-	Button("WE_PropBossForge", p, 296, 114, 150, 20, "Boss-Kampf ...", "normal", function() if BossForge_Open then BossForge_Open(); end end,
+-		"Boss-Kampf-Creator: Taktiken (Zauber, Adds, Phasen, Wut ...) zusammenbauen und an diesen NPC hängen.");
+-	Label("WE_PropClassLabel", p, 0, 164, 200, 14, "Klasse", C.muted, 11);
++	Button("WE_PropBossForge", p, 296, 114, 150, 20, WE_L("Boss-Kampf ..."), "normal", function() if BossForge_Open then BossForge_Open(); end end,
++		WE_L("Boss-Kampf-Creator: Taktiken (Zauber, Adds, Phasen, Wut ...) zusammenbauen und an diesen NPC hängen."));
++	Label("WE_PropClassLabel", p, 0, 164, 200, 14, WE_L("Klasse"), C.muted, 11);
+ 	Edit("WE_PropClass", p, 0, 180, 214, 24);
+-	Label("WE_PropQuestLabel", p, 222, 164, 100, 14, "Quest-ID", C.muted, 11);
++	Label("WE_PropQuestLabel", p, 222, 164, 100, 14, WE_L("Quest-ID"), C.muted, 11);
+ 	Edit("WE_PropQuest", p, 222, 180, 108, 24);
+-	Label("WE_PropPidLabel", p, 338, 164, 100, 14, "PID", C.muted, 11);
+-	Edit("WE_PropPid", p, 338, 180, 108, 24, nil, "Eigene Kennung, z. B. für Skripte.");
++	Label("WE_PropPidLabel", p, 338, 164, 100, 14, WE_L("PID"), C.muted, 11);
++	Edit("WE_PropPid", p, 338, 180, 108, 24, nil, WE_L("Eigene Kennung, z. B. für Skripte."));
+ 
+-	Section("WE_PropFlagSec", p, 0, 214, 446, "Verhalten");
+-	Button("WE_PropDefaults", p, 296, 210, 150, 20, "Standard der Vorlage", "normal", function() WE_DefaultFlags(); end,
+-		"Setzt die Häkchen auf die Werte aus der Datenbank-Vorlage.");
++	Section("WE_PropFlagSec", p, 0, 214, 446, WE_L("Verhalten"));
++	Button("WE_PropDefaults", p, 296, 210, 150, 20, WE_L("Standard der Vorlage"), "normal", function() WE_DefaultFlags(); end,
++		WE_L("Setzt die Häkchen auf die Werte aus der Datenbank-Vorlage."));
+ 	for i = 1, table.getn(Flags) do
+ 		local f = Flags[i];
+ 		local col = math.fmod(i - 1, 3);
+@@ -693,7 +702,7 @@ end
+ local function BuildWaypointPage(root)
+ 	local p = "WE_PageWP";
+ 	Page(p, root, 12, 194, 446, 500);
+-	Section("WE_WPSec", p, 0, 0, 446, "Route");
++	Section("WE_WPSec", p, 0, 0, 446, WE_L("Route"));
+ 	local state = Label("WE_WPState", p, 160, 0, 286, 16, "", C.muted, 11);
+ 	pcall(function() state:SetJustifyHType("RIGHT"); end);
+ 	for i = 1, 7 do
+@@ -706,57 +715,57 @@ local function BuildWaypointPage(root)
+ 	end
+ 	Button("WE_WPPrev", p, 374, 194, 34, 22, "<", "normal", function() WE.wpPage = WE.wpPage - 1; WE_RefreshWaypoints(); end);
+ 	Button("WE_WPNext", p, 412, 194, 34, 22, ">", "normal", function() WE.wpPage = WE.wpPage + 1; WE_RefreshWaypoints(); end);
+-	Label("WE_WPHint", p, 0, 198, 370, 16, "Fahnen in der Welt anklicken und am Pfeil ziehen.", C.muted, 11);
++	Label("WE_WPHint", p, 0, 198, 370, 16, WE_L("Fahnen in der Welt anklicken und am Pfeil ziehen."), C.muted, 11);
+ 
+ 	local function after() local _, _, _, sel = WorldEditor_WP_State(); return sel; end
+-	Button("WE_WPAddMe", p, 0, 222, 145, 24, "+ Meine Position", "accent", function() WorldEditor_WP_Add("player", after()); end,
+-		"Neuer Wegpunkt an deiner Position, hinter dem gewählten.");
+-	Button("WE_WPAddClick", p, 150, 222, 145, 24, "+ Per Klick", "accent", function() WorldEditor_WP_Add("cursor", after()); end,
+-		"Neuer Wegpunkt dort, wo du als Nächstes in die Welt klickst.");
+-	Button("WE_WPAddNpc", p, 300, 222, 146, 24, "+ Am NPC", "accent", function() WorldEditor_WP_Add("object", after()); end,
+-		"Neuer Wegpunkt an der Stelle des NPCs.");
+-	Button("WE_WPUp", p, 0, 252, 108, 22, "Nach oben", "normal", function() WorldEditor_WP_Move(after(), -1); end);
+-	Button("WE_WPDown", p, 112, 252, 108, 22, "Nach unten", "normal", function() WorldEditor_WP_Move(after(), 1); end);
+-	Button("WE_WPToMe", p, 224, 252, 108, 22, "Zu mir", "normal", function() WorldEditor_WP_ToPlayer(after()); end,
+-		"Setzt den gewählten Wegpunkt an deine Position.");
+-	Button("WE_WPDelete", p, 336, 252, 110, 22, "Löschen", "danger", function() WorldEditor_WP_Delete(after()); end);
+-
+-	Section("WE_WPEditSec", p, 0, 284, 446, "Gewählter Wegpunkt");
+-	Label("WE_WPMoveLabel", p, 0, 310, 140, 14, "Bewegung", C.muted, 11);
+-	Button("WE_WPMoveType", p, 0, 326, 140, 24, "Gehen", "normal", function() WE_CycleMoveType(); end,
+-		"Wie der NPC zu diesem Punkt läuft. Klicken wechselt.");
+-	Label("WE_WPRangeLabel", p, 152, 310, 140, 14, "Radius", C.muted, 11);
+-	Edit("WE_WPRange", p, 152, 326, 140, 24, function() WE_ApplyWaypoint(); end, "Zufälliger Abstand um den Punkt.");
+-	Label("WE_WPActLabel", p, 304, 310, 140, 14, "Aktion-ID (-1 = keine)", C.muted, 11);
+-	Edit("WE_WPAction", p, 304, 326, 142, 24, function() WE_ApplyWaypoint(); end, "Animation am Punkt, z. B. Sitzen.");
+-	Label("WE_WPWaitLabel", p, 0, 356, 140, 14, "Warten (s)", C.muted, 11);
++	Button("WE_WPAddMe", p, 0, 222, 145, 24, WE_L("+ Meine Position"), "accent", function() WorldEditor_WP_Add("player", after()); end,
++		WE_L("Neuer Wegpunkt an deiner Position, hinter dem gewählten."));
++	Button("WE_WPAddClick", p, 150, 222, 145, 24, WE_L("+ Per Klick"), "accent", function() WorldEditor_WP_Add("cursor", after()); end,
++		WE_L("Neuer Wegpunkt dort, wo du als Nächstes in die Welt klickst."));
++	Button("WE_WPAddNpc", p, 300, 222, 146, 24, WE_L("+ Am NPC"), "accent", function() WorldEditor_WP_Add("object", after()); end,
++		WE_L("Neuer Wegpunkt an der Stelle des NPCs."));
++	Button("WE_WPUp", p, 0, 252, 108, 22, WE_L("Nach oben"), "normal", function() WorldEditor_WP_Move(after(), -1); end);
++	Button("WE_WPDown", p, 112, 252, 108, 22, WE_L("Nach unten"), "normal", function() WorldEditor_WP_Move(after(), 1); end);
++	Button("WE_WPToMe", p, 224, 252, 108, 22, WE_L("Zu mir"), "normal", function() WorldEditor_WP_ToPlayer(after()); end,
++		WE_L("Setzt den gewählten Wegpunkt an deine Position."));
++	Button("WE_WPDelete", p, 336, 252, 110, 22, WE_L("Löschen"), "danger", function() WorldEditor_WP_Delete(after()); end);
++
++	Section("WE_WPEditSec", p, 0, 284, 446, WE_L("Gewählter Wegpunkt"));
++	Label("WE_WPMoveLabel", p, 0, 310, 140, 14, WE_L("Bewegung"), C.muted, 11);
++	Button("WE_WPMoveType", p, 0, 326, 140, 24, WE_L("Gehen"), "normal", function() WE_CycleMoveType(); end,
++		WE_L("Wie der NPC zu diesem Punkt läuft. Klicken wechselt."));
++	Label("WE_WPRangeLabel", p, 152, 310, 140, 14, WE_L("Radius"), C.muted, 11);
++	Edit("WE_WPRange", p, 152, 326, 140, 24, function() WE_ApplyWaypoint(); end, WE_L("Zufälliger Abstand um den Punkt."));
++	Label("WE_WPActLabel", p, 304, 310, 140, 14, WE_L("Aktion-ID (-1 = keine)"), C.muted, 11);
++	Edit("WE_WPAction", p, 304, 326, 142, 24, function() WE_ApplyWaypoint(); end, WE_L("Animation am Punkt, z. B. Sitzen."));
++	Label("WE_WPWaitLabel", p, 0, 356, 140, 14, WE_L("Warten (s)"), C.muted, 11);
+ 	Edit("WE_WPWait", p, 0, 372, 140, 24, function() WE_ApplyWaypoint(); end);
+-	Label("WE_WPRandLabel", p, 152, 356, 140, 14, "+ Zufall (s)", C.muted, 11);
++	Label("WE_WPRandLabel", p, 152, 356, 140, 14, WE_L("+ Zufall (s)"), C.muted, 11);
+ 	Edit("WE_WPRand", p, 152, 372, 140, 24, function() WE_ApplyWaypoint(); end);
+-	Label("WE_WPDirLabel", p, 304, 356, 140, 14, "Richtung °", C.muted, 11);
++	Label("WE_WPDirLabel", p, 304, 356, 140, 14, WE_L("Richtung °"), C.muted, 11);
+ 	Edit("WE_WPDir", p, 304, 372, 142, 24, function() WE_ApplyWaypoint(); end);
+-	Check("WE_WPDirMode", p, 2, 406, "Am Punkt in diese Richtung drehen", function() WE_ApplyWaypoint(); end, nil, 300);
+-	Label("WE_WPScriptLabel", p, 0, 428, 300, 14, "Skript am Punkt", C.muted, 11);
++	Check("WE_WPDirMode", p, 2, 406, WE_L("Am Punkt in diese Richtung drehen"), function() WE_ApplyWaypoint(); end, nil, 300);
++	Label("WE_WPScriptLabel", p, 0, 428, 300, 14, WE_L("Skript am Punkt"), C.muted, 11);
+ 	Edit("WE_WPScript", p, 0, 444, 446, 24, function() WE_ApplyWaypoint(); end);
+-	Button("WE_WPApply", p, 0, 474, 108, 24, "Übernehmen", "normal", function() WE_ApplyWaypoint(); end);
+-	Button("WE_WPSave", p, 112, 474, 108, 24, "Route speichern", "success", function() WorldEditor_WP_Save(); end,
+-		"Schickt die ganze Route zum Server. Das NPC muss dauerhaft gespeichert sein.");
+-	Button("WE_WPReload", p, 224, 474, 108, 24, "Neu laden", "normal", function() WorldEditor_WP_Reload(); end);
+-	Button("WE_WPClear", p, 336, 474, 110, 24, "Alle löschen", "danger", function() WorldEditor_WP_Clear(); end);
++	Button("WE_WPApply", p, 0, 474, 108, 24, WE_L("Übernehmen"), "normal", function() WE_ApplyWaypoint(); end);
++	Button("WE_WPSave", p, 112, 474, 108, 24, WE_L("Route speichern"), "success", function() WorldEditor_WP_Save(); end,
++		WE_L("Schickt die ganze Route zum Server. Das NPC muss dauerhaft gespeichert sein."));
++	Button("WE_WPReload", p, 224, 474, 108, 24, WE_L("Neu laden"), "normal", function() WorldEditor_WP_Reload(); end);
++	Button("WE_WPClear", p, 336, 474, 110, 24, WE_L("Alle löschen"), "danger", function() WorldEditor_WP_Clear(); end);
+ end
+ 
+ local function BuildCreatePage(root)
+ 	local p = "WE_PageCreate";
+ 	Page(p, root, 12, 194, 446, 500);
+-	Section("WE_CrSec", p, 0, 0, 446, "Objekt-Browser");
+-	Edit("WE_CrSearch", p, 0, 26, 330, 24, function() WE_Search(); end, "Name oder ID. Enter sucht.");
+-	Button("WE_CrGo", p, 336, 26, 110, 24, "Suchen", "accent", function() WE_Search(); end);
+-	local kinds = { "Alle", "NPCs", "Rohstoffe" };
++	Section("WE_CrSec", p, 0, 0, 446, WE_L("Objekt-Browser"));
++	Edit("WE_CrSearch", p, 0, 26, 330, 24, function() WE_Search(); end, WE_L("Name oder ID. Enter sucht."));
++	Button("WE_CrGo", p, 336, 26, 110, 24, WE_L("Suchen"), "accent", function() WE_Search(); end);
++	local kinds = { WE_L("Alle"), WE_L("NPCs"), WE_L("Rohstoffe") };
+ 	for i = 1, 3 do
+ 		local k = i - 1;
+ 		Button("WE_CrKind" .. i, p, (i - 1) * 150, 56, 146, 22, kinds[i], "normal", function() WE.foundKind = k; WE_Search(); end);
+ 	end
+-	Label("WE_CrCount", p, 0, 86, 300, 16, "Suchbegriff eingeben.", C.muted, 11);
++	Label("WE_CrCount", p, 0, 86, 300, 16, WE_L("Suchbegriff eingeben."), C.muted, 11);
+ 	Button("WE_CrPrev", p, 374, 82, 34, 22, "<", "normal", function() WE.foundPage = WE.foundPage - 1; WE_RefreshFound(); end);
+ 	Button("WE_CrNext", p, 412, 82, 34, 22, ">", "normal", function() WE.foundPage = WE.foundPage + 1; WE_RefreshFound(); end);
+ 	for i = 1, 11 do
+@@ -767,19 +776,19 @@ local function BuildCreatePage(root)
+ 		end);
+ 	end
+ 	Label("WE_CrSel", p, 0, 378, 446, 18, "", C.title, 13);
+-	Check("WE_CrSave", p, 2, 404, "Dauerhaft speichern (Datenbank)", nil, "Ohne Häkchen verschwindet das Objekt beim Server-Neustart.", 300);
+-	Button("WE_CrHere", p, 0, 432, 218, 26, "Vor mir erstellen", "accent", function() WE_CreateSelected("player"); end,
+-		"Setzt das Objekt ein paar Schritte vor dich.");
+-	Button("WE_CrStamp", p, 224, 432, 222, 26, "Stempeln (Klick)", "normal", function() WE_CreateSelected("stamp"); end,
+-		"Jeder Linksklick in die Welt setzt ein Objekt.");
+-	Button("WE_CrStop", p, 224, 464, 222, 24, "Stempel aus", "danger", function() WorldEditor_StopStamp(); end);
++	Check("WE_CrSave", p, 2, 404, WE_L("Dauerhaft speichern (Datenbank)"), nil, WE_L("Ohne Häkchen verschwindet das Objekt beim Server-Neustart."), 300);
++	Button("WE_CrHere", p, 0, 432, 218, 26, WE_L("Vor mir erstellen"), "accent", function() WE_CreateSelected("player"); end,
++		WE_L("Setzt das Objekt ein paar Schritte vor dich."));
++	Button("WE_CrStamp", p, 224, 432, 222, 26, WE_L("Stempeln (Klick)"), "normal", function() WE_CreateSelected("stamp"); end,
++		WE_L("Jeder Linksklick in die Welt setzt ein Objekt."));
++	Button("WE_CrStop", p, 224, 464, 222, 24, WE_L("Stempel aus"), "danger", function() WorldEditor_StopStamp(); end);
+ end
+ 
+ local function BuildMarkerPage(root)
+ 	local p = "WE_PageMarkers";
+ 	Page(p, root, 12, 194, 446, 500);
+-	Section("WE_MkSec", p, 0, 0, 446, "Marker-Gruppen");
+-	Button("WE_MkReload", p, 296, -4, 150, 20, "Neu laden", "normal", function() WorldEditor_MK_Reload(); end);
++	Section("WE_MkSec", p, 0, 0, 446, WE_L("Marker-Gruppen"));
++	Button("WE_MkReload", p, 296, -4, 150, 20, WE_L("Neu laden"), "normal", function() WorldEditor_MK_Reload(); end);
+ 	for i = 1, 5 do
+ 		local index = i;
+ 		Row("WE_MkGroup" .. i, p, 0, 24 + (i - 1) * 24, 446, function()
+@@ -790,14 +799,14 @@ local function BuildMarkerPage(root)
+ 	end
+ 	Button("WE_MkGPrev", p, 374, 146, 34, 22, "<", "normal", function() WE.groupPage = WE.groupPage - 1; WE_RefreshMarkers(); end);
+ 	Button("WE_MkGNext", p, 412, 146, 34, 22, ">", "normal", function() WE.groupPage = WE.groupPage + 1; WE_RefreshMarkers(); end);
+-	Edit("WE_MkNewGroup", p, 0, 146, 120, 22, nil, "ID eines Flaggen-Objekts (ab 780000).");
+-	Button("WE_MkAddGroup", p, 124, 146, 120, 22, "Gruppe anlegen", "normal", function()
++	Edit("WE_MkNewGroup", p, 0, 146, 120, 22, nil, WE_L("ID eines Flaggen-Objekts (ab 780000)."));
++	Button("WE_MkAddGroup", p, 124, 146, 120, 22, WE_L("Gruppe anlegen"), "normal", function()
+ 		local id = ParseNumber(EditValue("WE_MkNewGroup"));
+ 		if (id) then WorldEditor_MK_AddGroup(id); end
+ 	end);
+-	Button("WE_MkDelGroup", p, 248, 146, 120, 22, "Gruppe löschen", "danger", function() StaticPopup_Show("WORLDEDITOR_DELETE_GROUP"); end);
++	Button("WE_MkDelGroup", p, 248, 146, 120, 22, WE_L("Gruppe löschen"), "danger", function() StaticPopup_Show("WORLDEDITOR_DELETE_GROUP"); end);
+ 
+-	Section("WE_MkFlagSec", p, 0, 180, 446, "Marker der Gruppe");
++	Section("WE_MkFlagSec", p, 0, 180, 446, WE_L("Marker der Gruppe"));
+ 	local count = Label("WE_MkCount", p, 246, 180, 200, 16, "", C.muted, 11);
+ 	pcall(function() count:SetJustifyHType("RIGHT"); end);
+ 	for i = 1, 8 do
+@@ -810,24 +819,24 @@ local function BuildMarkerPage(root)
+ 	Button("WE_MkPrev", p, 374, 398, 34, 22, "<", "normal", function() WE.markerPage = WE.markerPage - 1; WE_RefreshMarkers(); end);
+ 	Button("WE_MkNext", p, 412, 398, 34, 22, ">", "normal", function() WE.markerPage = WE.markerPage + 1; WE_RefreshMarkers(); end);
+ 	local function sel() local _, _, _, m = WorldEditor_MK_State(); return m; end
+-	Button("WE_MkAddMe", p, 0, 428, 108, 24, "+ Meine Pos.", "accent", function() WorldEditor_MK_Add("player"); end);
+-	Button("WE_MkAddClick", p, 112, 428, 108, 24, "+ Per Klick", "accent", function() WorldEditor_MK_Add("cursor"); end);
+-	Button("WE_MkToMe", p, 224, 428, 108, 24, "Zu mir", "normal", function() WorldEditor_MK_ToPlayer(sel()); end);
+-	Button("WE_MkDelete", p, 336, 428, 110, 24, "Löschen", "danger", function() WorldEditor_MK_Delete(sel()); end);
+-	Button("WE_MkSave", p, 0, 462, 446, 26, "Gruppe speichern", "success", function() WorldEditor_MK_Save(); end,
+-		"Schickt alle Marker der Gruppe zum Server.");
++	Button("WE_MkAddMe", p, 0, 428, 108, 24, WE_L("+ Meine Pos."), "accent", function() WorldEditor_MK_Add("player"); end);
++	Button("WE_MkAddClick", p, 112, 428, 108, 24, WE_L("+ Per Klick"), "accent", function() WorldEditor_MK_Add("cursor"); end);
++	Button("WE_MkToMe", p, 224, 428, 108, 24, WE_L("Zu mir"), "normal", function() WorldEditor_MK_ToPlayer(sel()); end);
++	Button("WE_MkDelete", p, 336, 428, 110, 24, WE_L("Löschen"), "danger", function() WorldEditor_MK_Delete(sel()); end);
++	Button("WE_MkSave", p, 0, 462, 446, 26, WE_L("Gruppe speichern"), "success", function() WorldEditor_MK_Save(); end,
++		WE_L("Schickt alle Marker der Gruppe zum Server."));
+ end
+ 
+ -- Server-authorized weather page. Changing a selection does not change the world.
+ local WeatherModes = {
+- { "clear", "Klar", "Freundlichere Sicht, weniger Wolken und weniger Dunst." },
+- { "cloudy", "Bewölkt", "Mehr Wolken und gedämpftes Umgebungslicht." },
+- { "rain", "Regen", "Windgetriebener Regen, Wolken und leichter Dunst." },
+- { "storm", "Gewitter", "Kräftiger Regen, dunklere Umgebung und Blitze." },
+- { "snow", "Schnee", "Langsam fallende, im Wind tanzende Schneeflocken." },
+- { "fog", "Nebel", "Dichter atmosphärischer Nebel mit verkürzter Sicht." },
++ { "clear", WE_L("Klar"), WE_L("Freundlichere Sicht, weniger Wolken und weniger Dunst.") },
++ { "cloudy", WE_L("Bewölkt"), WE_L("Mehr Wolken und gedämpftes Umgebungslicht.") },
++ { "rain", WE_L("Regen"), WE_L("Windgetriebener Regen, Wolken und leichter Dunst.") },
++ { "storm", WE_L("Gewitter"), WE_L("Kräftiger Regen, dunklere Umgebung und Blitze.") },
++ { "snow", WE_L("Schnee"), WE_L("Langsam fallende, im Wind tanzende Schneeflocken.") },
++ { "fog", WE_L("Nebel"), WE_L("Dichter atmosphärischer Nebel mit verkürzter Sicht.") },
+ };
+-local WeatherNames = { default = "Map-Standard", clear = "Klar", cloudy = "Bewölkt", rain = "Regen", storm = "Gewitter", snow = "Schnee", fog = "Nebel" };
++local WeatherNames = { default = WE_L("Map-Standard"), clear = WE_L("Klar"), cloudy = WE_L("Bewölkt"), rain = WE_L("Regen"), storm = WE_L("Gewitter"), snow = WE_L("Schnee"), fog = WE_L("Nebel") };
+ local function WeatherFeedback(text, color)
+  WE_WeatherFeedbackText:SetText(text or ""); Paint(WE_WeatherFeedbackText, color or C.muted);
+ end
+@@ -840,7 +849,7 @@ function WE_ChooseWeather(mode)
+  end
+ end
+ function WE_ApplyWeather(reset)
+- if (not WorldEditor_SetWeather or not WorldEditor_GetWeather) then WeatherFeedback("Bitte den neuen Wetter-Client starten.", C.warning); return; end
++ if (not WorldEditor_SetWeather or not WorldEditor_GetWeather) then WeatherFeedback(WE_L("Bitte den neuen Wetter-Client starten."), C.warning); return; end
+  local strength = ParseNumber(EditValue("WE_WeatherStrength"));
+  local fade = ParseNumber(EditValue("WE_WeatherFade"));
+  local duration = ParseNumber(EditValue("WE_WeatherDuration"));
+@@ -848,50 +857,50 @@ function WE_ApplyWeather(reset)
+  if (not strength or strength < 0 or strength > 100 or strength ~= math.floor(strength) or
+      not fade or fade < 0 or fade > 120 or fade ~= math.floor(fade) or
+      not duration or duration < 0 or duration > 86400 or duration ~= math.floor(duration)) then
+-  WeatherFeedback("Ganze Zahlen eingeben: Stärke 0–100, Übergang 0–120 s, Dauer 0–86400 s.", C.warning); return;
++  WeatherFeedback(WE_L("Ganze Zahlen eingeben: Stärke 0–100, Übergang 0–120 s, Dauer 0–86400 s."), C.warning); return;
+  end
+  local mode, _, _, revision, zone, room = WorldEditor_GetWeather();
+  local desired = reset and "default" or (WE.weatherMode or "rain");
+  local ok, err = WorldEditor_SetWeather(desired, strength, fade, duration);
+- if (not ok) then WeatherFeedback(err or "Wetter konnte nicht gesendet werden.", C.warning); return; end
++ if (not ok) then WeatherFeedback(WE_LStatus(err) or WE_L("Wetter konnte nicht gesendet werden."), C.warning); return; end
+  WE.weatherPending = { revision = revision, zone = zone, room = room, mode = desired, strength = strength, time = 0 };
+- WeatherFeedback("An Server gesendet – Bestätigung wird abgewartet …", C.warning);
++ WeatherFeedback(WE_L("An Server gesendet – Bestätigung wird abgewartet …"), C.warning);
+ end
+ function WE_RefreshWeather(elapsed)
+  if (not WorldEditor_GetWeather) then
+-  WE_WeatherCurrentText:SetText("Wetter-Client erforderlich"); return;
++  WE_WeatherCurrentText:SetText(WE_L("Wetter-Client erforderlich")); return;
+  end
+  local mode, strength, fade, revision, zone, room = WorldEditor_GetWeather();
+- WE_WeatherMapText:SetText(string.format("Aktuelle Map: %d  ·  Instanz: %d", zone, room));
+- WE_WeatherCurrentText:SetText("Serverzustand: " .. (WeatherNames[mode] or mode) .. (mode ~= "default" and ("  ·  " .. strength .. " %") or ""));
++ WE_WeatherMapText:SetText(string.format(WE_L("Aktuelle Map: %d  ·  Instanz: %d"), zone, room));
++ WE_WeatherCurrentText:SetText(WE_L("Serverzustand: ") .. (WeatherNames[mode] or mode) .. (mode ~= "default" and ("  ·  " .. strength .. " %") or ""));
+  local pending = WE.weatherPending;
+  if (pending) then
+   pending.time = pending.time + (elapsed or 0);
+   if (zone ~= pending.zone or room ~= pending.room) then
+-   WE.weatherPending = nil; WeatherFeedback("Map gewechselt. Die Eingabe wurde nicht auf die neue Map übertragen.", C.warning);
++   WE.weatherPending = nil; WeatherFeedback(WE_L("Map gewechselt. Die Eingabe wurde nicht auf die neue Map übertragen."), C.warning);
+   elseif (revision ~= pending.revision and mode == pending.mode and strength == pending.strength) then
+-   WE.weatherPending = nil; WeatherFeedback("Vom Server bestätigt. Das Wetter gilt für alle Spieler dieser Map-Instanz.", C.success);
++   WE.weatherPending = nil; WeatherFeedback(WE_L("Vom Server bestätigt. Das Wetter gilt für alle Spieler dieser Map-Instanz."), C.success);
+   elseif (pending.time >= 10) then
+-   WE.weatherPending = nil; WeatherFeedback("Keine Bestätigung erhalten. Bitte GM-Rechte und Wetter-Version des Zone-Servers prüfen.", C.warning);
++   WE.weatherPending = nil; WeatherFeedback(WE_L("Keine Bestätigung erhalten. Bitte GM-Rechte und Wetter-Version des Zone-Servers prüfen."), C.warning);
+   end
+  end
+ end
+ local function BuildWeatherPage(root)
+  local p = "WE_PageWeather";
+  Page(p, root, 12, 92, 446, 600);
+- Section("WE_WeatherSection", p, 0, 0, 446, "Map-Wetter");
+- Label("WE_WeatherMap", p, 0, 30, 446, 20, "Aktuelle Map", C.muted, 12);
+- Label("WE_WeatherCurrent", p, 0, 56, 446, 28, "Serverzustand wird geladen …", C.success, 14);
+- Label("WE_WeatherScope", p, 0, 90, 446, 40, "Gilt für die aktuelle Map-Instanz und für Spieler, die später beitreten. Andere Maps bleiben unverändert.", C.muted, 12);
++ Section("WE_WeatherSection", p, 0, 0, 446, WE_L("Map-Wetter"));
++ Label("WE_WeatherMap", p, 0, 30, 446, 20, WE_L("Aktuelle Map"), C.muted, 12);
++ Label("WE_WeatherCurrent", p, 0, 56, 446, 28, WE_L("Serverzustand wird geladen …"), C.success, 14);
++ Label("WE_WeatherScope", p, 0, 90, 446, 40, WE_L("Gilt für die aktuelle Map-Instanz und für Spieler, die später beitreten. Andere Maps bleiben unverändert."), C.muted, 12);
+  for i = 1, table.getn(WeatherModes) do
+   local entry = WeatherModes[i]; local mode = entry[1];
+   Button("WE_Weather_" .. mode, p, ((i - 1) % 3) * 150, 144 + math.floor((i - 1) / 3) * 44, 146, 36, entry[2], "normal", function() WE_ChooseWeather(mode); end, entry[3]);
+  end
+  Label("WE_WeatherDescription", p, 0, 238, 446, 42, "", C.text, 12);
+  local fields = {
+-  { "WE_WeatherStrength", "Stärke (%)", "75", "0 = kein Effekt, 100 = volle Stärke." },
+-  { "WE_WeatherFade", "Übergang (Sek.)", "5", "0 = sofort, maximal 120 Sekunden." },
+-  { "WE_WeatherDuration", "Dauer (Sek.)", "0", "0 = bis zum nächsten Wetterwechsel oder Instanz-/Server-Reset. Maximal 86400 Sekunden." },
++  { "WE_WeatherStrength", WE_L("Stärke (%)"), "75", WE_L("0 = kein Effekt, 100 = volle Stärke.") },
++  { "WE_WeatherFade", WE_L("Übergang (Sek.)"), "5", WE_L("0 = sofort, maximal 120 Sekunden.") },
++  { "WE_WeatherDuration", WE_L("Dauer (Sek.)"), "0", WE_L("0 = bis zum nächsten Wetterwechsel oder Instanz-/Server-Reset. Maximal 86400 Sekunden.") },
+  };
+  for i = 1, 3 do
+   local entry = fields[i]; local x = (i - 1) * 150;
+@@ -899,24 +908,24 @@ local function BuildWeatherPage(root)
+   Edit(entry[1], p, x, 324, 146, 28, function() WE_ApplyWeather(false); end, entry[4]);
+   ForceEdit(entry[1], entry[3]);
+  end
+- Label("WE_WeatherDurationHint", p, 0, 364, 446, 38, "Dauer 0: aktiv bis zum Wechsel oder Instanz-/Server-Reset. Danach kehrt die Map zu ihrer normalen Umgebung zurück.", C.muted, 12);
+- Button("WE_WeatherApply", p, 0, 424, 222, 34, "Auf Map anwenden", "accent", function() WE_ApplyWeather(false); end, "Der Server prüft deine GM-Rechte und bestätigt die Änderung.");
+- Button("WE_WeatherReset", p, 228, 424, 218, 34, "Map-Standard", "normal", function() WE_ApplyWeather(true); end, "Beendet das erzwungene Wetter mit der eingestellten Übergangszeit.");
+- Label("WE_WeatherFeedback", p, 0, 478, 446, 70, "Wetter wählen, Werte einstellen und auf die Map anwenden.", C.muted, 12);
+- Label("WE_WeatherIndoor", p, 0, 558, 446, 40, "Regen und Schnee werden in Innenräumen, unter erkannten Dächern und unter Wasser ausgeblendet.", C.muted, 11);
++ Label("WE_WeatherDurationHint", p, 0, 364, 446, 38, WE_L("Dauer 0: aktiv bis zum Wechsel oder Instanz-/Server-Reset. Danach kehrt die Map zu ihrer normalen Umgebung zurück."), C.muted, 12);
++ Button("WE_WeatherApply", p, 0, 424, 222, 34, WE_L("Auf Map anwenden"), "accent", function() WE_ApplyWeather(false); end, WE_L("Der Server prüft deine GM-Rechte und bestätigt die Änderung."));
++ Button("WE_WeatherReset", p, 228, 424, 218, 34, WE_L("Map-Standard"), "normal", function() WE_ApplyWeather(true); end, WE_L("Beendet das erzwungene Wetter mit der eingestellten Übergangszeit."));
++ Label("WE_WeatherFeedback", p, 0, 478, 446, 70, WE_L("Wetter wählen, Werte einstellen und auf die Map anwenden."), C.muted, 12);
++ Label("WE_WeatherIndoor", p, 0, 558, 446, 40, WE_L("Regen und Schnee werden in Innenräumen, unter erkannten Dächern und unter Wasser ausgeblendet."), C.muted, 11);
+  WE_ChooseWeather("rain");
+ end
+ 
+ local function ApparitionFeedback(text, color)
+  WE_ApparitionFeedbackText:SetText(text); Paint(WE_ApparitionFeedbackText, color or C.muted);
+ end
+-local ApparitionStyles={"Körpernebel","Schattenflug","Dunkler Sturm"};
++local ApparitionStyles={WE_L("Körpernebel"),WE_L("Schattenflug"),WE_L("Dunkler Sturm")};
+ function WE_ChooseApparitionStyle(style)
+  WE.apparitionStyle=style or 2;
+  for i=0,2 do StyleButton(getglobal("WE_ApparitionStyle"..i),i==WE.apparitionStyle and "accent" or "normal");end
+ end
+ function WE_LoadApparition()
+- if(not WorldEditor_GetApparition) then ApparitionFeedback("Neuer Apparieren-Client erforderlich.", C.warning); return; end
++ if(not WorldEditor_GetApparition) then ApparitionFeedback(WE_L("Neuer Apparieren-Client erforderlich."), C.warning); return; end
+  local enabled,speed,hold,density,_,_,style=WorldEditor_GetApparition();
+  WE_ChooseApparitionStyle(style or 2);
+  WE_SetCheck("WE_ApparitionEnabled",enabled);
+@@ -924,53 +933,61 @@ function WE_LoadApparition()
+  WE_RefreshApparition(0);
+ end
+ function WE_ApplyApparition()
+- if(not WorldEditor_SetApparition) then ApparitionFeedback("Neuer Apparieren-Client erforderlich.", C.warning); return; end
++ if(not WorldEditor_SetApparition) then ApparitionFeedback(WE_L("Neuer Apparieren-Client erforderlich."), C.warning); return; end
+  local speed=ParseNumber(EditValue("WE_ApparitionSpeed"));local hold=ParseNumber(EditValue("WE_ApparitionHold"));local density=ParseNumber(EditValue("WE_ApparitionDensity"));
+  if(not speed or speed~=math.floor(speed) or speed<30 or speed>600 or not hold or hold<150 or hold>1500 or math.mod(hold,50)~=0 or not density or density~=math.floor(density) or density<20 or density>100) then
+-  ApparitionFeedback("Tempo: 30–600. Haltezeit: 150–1500 ms in 50er-Schritten. Rauchdichte: 20–100 %.",C.warning);return;
++  ApparitionFeedback(WE_L("Tempo: 30–600. Haltezeit: 150–1500 ms in 50er-Schritten. Rauchdichte: 20–100 %."),C.warning);return;
+  end
+  local enabled=Checked(WE_ApparitionEnabled);
+  local _,_,_,_,zone,room=WorldEditor_GetApparition();
+  local style=WE.apparitionStyle or 2;
+  local ok,err=WorldEditor_SetApparition(enabled,speed,hold,density,style);
+- if(not ok) then ApparitionFeedback(err or "Einstellungen konnten nicht gesendet werden.",C.warning);return;end
++ if(not ok) then ApparitionFeedback(WE_LStatus(err) or WE_L("Einstellungen konnten nicht gesendet werden."),C.warning);return;end
+  WE.apparitionPending={enabled=enabled,speed=speed,hold=hold,density=density,style=style,zone=zone,room=room,time=0};
+- ApparitionFeedback("An Server gesendet. Bestätigung wird abgewartet …",C.warning);
++ ApparitionFeedback(WE_L("An Server gesendet. Bestätigung wird abgewartet …"),C.warning);
+ end
+ function WE_RefreshApparition(elapsed)
+  if(not WorldEditor_GetApparition) then return;end
+  local enabled,speed,hold,density,zone,room,style=WorldEditor_GetApparition();style=style or 2;
+- WE_ApparitionCurrentText:SetText(string.format("Map %d · Instanz %d · %s\n%s · Tempo %d · Halten %d ms · Rauch %d %%",zone,room,ApparitionStyles[style+1],enabled and "Aktiv" or "Deaktiviert",speed,hold,density));
++ WE_ApparitionCurrentText:SetText(string.format(WE_L("Map %d · Instanz %d · %s\n%s · Tempo %d · Halten %d ms · Rauch %d %%"),zone,room,ApparitionStyles[style+1],enabled and WE_L("Aktiv") or WE_L("Deaktiviert"),speed,hold,density));
+  local p=WE.apparitionPending;if(not p) then return;end;p.time=p.time+(elapsed or 0);
+- if(zone~=p.zone or room~=p.room) then WE.apparitionPending=nil;ApparitionFeedback("Map gewechselt. Einstellungen der neuen Map laden.",C.warning);
+- elseif(enabled==p.enabled and speed==p.speed and hold==p.hold and density==p.density and style==p.style) then WE.apparitionPending=nil;ApparitionFeedback("Serverzustand bestätigt. Gilt für alle Spieler dieser Map-Instanz.",C.success);
+- elseif(p.time>8) then WE.apparitionPending=nil;ApparitionFeedback("Keine Bestätigung. GM-Rechte und Version des Zone-Servers prüfen.",C.warning);end
++ if(zone~=p.zone or room~=p.room) then WE.apparitionPending=nil;ApparitionFeedback(WE_L("Map gewechselt. Einstellungen der neuen Map laden."),C.warning);
++ elseif(enabled==p.enabled and speed==p.speed and hold==p.hold and density==p.density and style==p.style) then WE.apparitionPending=nil;ApparitionFeedback(WE_L("Serverzustand bestätigt. Gilt für alle Spieler dieser Map-Instanz."),C.success);
++ elseif(p.time>8) then WE.apparitionPending=nil;ApparitionFeedback(WE_L("Keine Bestätigung. GM-Rechte und Version des Zone-Servers prüfen."),C.warning);end
+ end
+ local function BuildApparitionPage(root)
+  local p="WE_PageApparition";Page(p,root,12,92,446,600);
+- Section("WE_ApparitionSection",p,0,0,446,"Apparieren · Schwarzer Rauch");
+- Label("WE_ApparitionCurrent",p,0,36,446,55,"Serverzustand wird geladen …",C.success,13);
+- Label("WE_ApparitionGuide",p,0,108,446,74,"Leertaste halten: Rauchflug. Linke Maustaste: frei umsehen, Flugrichtung bleibt. Rechte Maustaste: mit der Kamera lenken, auch hoch und runter. Leertaste loslassen: erscheinen.",C.text,13);
+- Check("WE_ApparitionEnabled",p,0,202,"Apparieren auf dieser Map aktivieren",nil,"Gilt für alle Spieler der aktuellen Map-Instanz.",420);
+- local fields={{"WE_ApparitionSpeed","Festes Tempo","180","Welteinheiten pro Sekunde. Unabhängig von Laufgeschwindigkeit und Boni."},{"WE_ApparitionHold","Haltezeit (ms)","350","150 bis 1500 ms in Schritten von 50. Kurzes Antippen bleibt Springen."},{"WE_ApparitionDensity","Rauchdichte (%)","80","20 bis 100 Prozent. Der Rauch bleibt als räumliche Spur zurück."}};
++ Section("WE_ApparitionSection",p,0,0,446,WE_L("Apparieren · Schwarzer Rauch"));
++ Label("WE_ApparitionCurrent",p,0,36,446,55,WE_L("Serverzustand wird geladen …"),C.success,13);
++ Label("WE_ApparitionGuide",p,0,108,446,74,WE_L("Leertaste halten: Rauchflug. Linke Maustaste: frei umsehen, Flugrichtung bleibt. Rechte Maustaste: mit der Kamera lenken, auch hoch und runter. Leertaste loslassen: erscheinen."),C.text,13);
++ Check("WE_ApparitionEnabled",p,0,202,WE_L("Apparieren auf dieser Map aktivieren"),nil,WE_L("Gilt für alle Spieler der aktuellen Map-Instanz."),420);
++ local fields={{"WE_ApparitionSpeed",WE_L("Festes Tempo"),"180",WE_L("Welteinheiten pro Sekunde. Unabhängig von Laufgeschwindigkeit und Boni.")},{"WE_ApparitionHold",WE_L("Haltezeit (ms)"),"350",WE_L("150 bis 1500 ms in Schritten von 50. Kurzes Antippen bleibt Springen.")},{"WE_ApparitionDensity",WE_L("Rauchdichte (%)"),"80",WE_L("20 bis 100 Prozent. Der Rauch bleibt als räumliche Spur zurück.")}};
+  for i=1,3 do local e=fields[i];local x=(i-1)*150;Label(e[1].."Label",p,x,252,146,20,e[2],C.muted,12);Edit(e[1],p,x,278,146,30,function() WE_ApplyApparition();end,e[4]);ForceEdit(e[1],e[3]);end
+- Label("WE_ApparitionSpeedHint",p,0,326,446,52,"Die Geschwindigkeit gilt auch beim Steigen und Sinken. Laufboni, Ausrüstung und diagonale Eingaben erhöhen sie nicht.",C.muted,12);
++ Label("WE_ApparitionSpeedHint",p,0,326,446,52,WE_L("Die Geschwindigkeit gilt auch beim Steigen und Sinken. Laufboni, Ausrüstung und diagonale Eingaben erhöhen sie nicht."),C.muted,12);
+  for i=0,2 do local style=i;Button("WE_ApparitionStyle"..i,p,i*150,384,146,32,ApparitionStyles[i+1],"normal",function() WE_ChooseApparitionStyle(style);end);end
+  WE_ChooseApparitionStyle(2);
+- Button("WE_ApparitionApply",p,0,436,222,34,"Auf Map anwenden","accent",WE_ApplyApparition);
+- Button("WE_ApparitionReload",p,228,436,218,34,"Serverwerte laden","normal",WE_LoadApparition);
+- Label("WE_ApparitionFeedback",p,0,488,446,62,"Dunkler Sturm kombiniert Körpernebel mit langen, verwirbelten Rauchfahnen.",C.muted,12);
+- Label("WE_ApparitionScope",p,0,558,446,42,"Gilt bis zum Instanz-/Server-Reset. Standard: Dunkler Sturm, Tempo 180, Haltezeit 350 ms, Rauch 80 %.",C.muted,11);
++ Button("WE_ApparitionApply",p,0,436,222,34,WE_L("Auf Map anwenden"),"accent",WE_ApplyApparition);
++ Button("WE_ApparitionReload",p,228,436,218,34,WE_L("Serverwerte laden"),"normal",WE_LoadApparition);
++ Label("WE_ApparitionFeedback",p,0,488,446,62,WE_L("Dunkler Sturm kombiniert Körpernebel mit langen, verwirbelten Rauchfahnen."),C.muted,12);
++ Label("WE_ApparitionScope",p,0,558,446,42,WE_L("Gilt bis zum Instanz-/Server-Reset. Standard: Dunkler Sturm, Tempo 180, Haltezeit 350 ms, Rauch 80 %."),C.muted,11);
+ end
+ -- Route editor: recording and playback are native; the server owns stored routes and NPC bindings.
++-- Header texts. A route that is not stored yet carries the default texts of the client; they are shown (and later saved)
++-- in the language of the client. Stored texts are never translated.
++local function RouteHeader()
++ local name,option,zone,back=SmokeRoutes_Header();local _,_,_,id,_,_,_,_,_,_,_,endNpc=SmokeRoutes_State();
++ if((id or 0)==0) then name=WE_L(name);option=WE_L(option);end
++ if((id or 0)==0 or (endNpc or 0)==0) then back=WE_L(back);end
++ return name,option,zone,back;
++end
+ function WE_TravelHeader()
+  if(not SmokeRoutes_Header) then return;end
+- local name,option,_,back=SmokeRoutes_Header();ForceEdit("WE_TravelName",name);ForceEdit("WE_TravelOption",option);
++ local name,option,_,back=RouteHeader();ForceEdit("WE_TravelName",name);ForceEdit("WE_TravelOption",option);
+  if(back) then ForceEdit("WE_TravelReturn",back);end
+ end
+ local function TravelAction(action,...)
+  WE.travelError=nil;
+- if(not SmokeRoutes_Command) then WE.travelError="Neuer Rauchreise-Client erforderlich.";return;end
++ if(not SmokeRoutes_Command) then WE.travelError=WE_L("Neuer Rauchreise-Client erforderlich.");return;end
+  SmokeRoutes_Command(action,...);
+ end
+ function WE_TravelChoose(index)
+@@ -980,7 +997,7 @@ end
+ function WE_TravelEdit(action)
+  local _,_,_,_,_,_,_,_,_,_,index=SmokeRoutes_State();
+  local x=ParseNumber(EditValue("WE_TravelX"));local y=ParseNumber(EditValue("WE_TravelY"));local z=ParseNumber(EditValue("WE_TravelZ"));
+- if(not x or not y or not z) then WE.travelError="Gültige X-, Y- und Z-Koordinaten eingeben.";return;end
++ if(not x or not y or not z) then WE.travelError=WE_L("Gültige X-, Y- und Z-Koordinaten eingeben.");return;end
+  TravelAction(action,index,x,y,z);
+ end
+ function WE_TravelOpenList(show)
+@@ -994,92 +1011,92 @@ function WE_TravelLoadNow()
+  WE.edited["WE_TravelName"]=nil;WE.edited["WE_TravelOption"]=nil;
+ end
+ function WE_TravelLoadSelected()
+- if(not WE.travelListID) then WE.travelError="Eine gespeicherte Route auswählen.";return;end
++ if(not WE.travelListID) then WE.travelError=WE_L("Eine gespeicherte Route auswählen.");return;end
+  WE.travelLoadID=WE.travelListID;local recording,dirty=SmokeRoutes_State();
+- if(recording) then WE.travelError="Aufnahme zuerst stoppen.";return;end
++ if(recording) then WE.travelError=WE_L("Aufnahme zuerst stoppen.");return;end
+  if(dirty) then StaticPopup_Show("WORLDEDITOR_SMOKEROUTE_LOAD");else WE_TravelLoadNow();end
+ end
+ function WE_RefreshTravel()
+- if(not SmokeRoutes_State) then WE_TravelFeedbackText:SetText("Neuer Rauchreise-Client erforderlich.");return;end
++ if(not SmokeRoutes_State) then WE_TravelFeedbackText:SetText(WE_L("Neuer Rauchreise-Client erforderlich."));return;end
+  local recording,dirty,count,id,length,npc,travel,pending,status,saved,selected,endNpc,startZone,endZone,zone,template=SmokeRoutes_State();
+- local startText=npc>0 and string.format("Zone %d · NPC-DB %d",startZone or 0,npc) or "fehlt";
+- local endText=(endNpc or 0)>0 and string.format("Zone %d · NPC-DB %d",endZone or 0,endNpc) or "keiner (nur Hinreise)";
+- WE_TravelSummaryText:SetText(string.format("Route %s · %d Punkte · %.0f Einheiten%s%s\nStart: %s  ·  Ziel: %s",id>0 and tostring(id) or "neu",count,length,recording and " · AUFNAHME" or "",dirty and " · nicht gespeichert" or "",startText,endText));
+- WE_TravelFeedbackText:SetText(WE.travelError or status or "");Paint(WE_TravelFeedbackText,WE.travelError and C.warning or C.muted);
+- WE_TravelListFeedbackText:SetText(WE.travelError or status or "");
+- local name,option,_,back=SmokeRoutes_Header();SetEdit("WE_TravelName",name);SetEdit("WE_TravelOption",option);
++ local startText=npc>0 and string.format(WE_L("Zone %d · NPC-DB %d"),startZone or 0,npc) or WE_L("fehlt");
++ local endText=(endNpc or 0)>0 and string.format(WE_L("Zone %d · NPC-DB %d"),endZone or 0,endNpc) or WE_L("keiner (nur Hinreise)");
++ WE_TravelSummaryText:SetText(string.format(WE_L("Route %s · %d Punkte · %.0f Einheiten%s%s\nStart: %s  ·  Ziel: %s"),id>0 and tostring(id) or WE_L("neu"),count,length,recording and WE_L(" · AUFNAHME") or "",dirty and WE_L(" · nicht gespeichert") or "",startText,endText));
++ WE_TravelFeedbackText:SetText(WE.travelError or WE_LStatus(status) or "");Paint(WE_TravelFeedbackText,WE.travelError and C.warning or C.muted);
++ WE_TravelListFeedbackText:SetText(WE.travelError or WE_LStatus(status) or "");
++ local name,option,_,back=RouteHeader();SetEdit("WE_TravelName",name);SetEdit("WE_TravelOption",option);
+  if(back) then SetEdit("WE_TravelReturn",back);end
+  if(template and not WE.travelTemplateSet) then WE.travelTemplateSet=true;ForceEdit("WE_TravelTemplate",tostring(template));end
+  if(WE.travelHeaderPending and id==WE.travelHeaderPending and not dirty) then WE.travelHeaderPending=nil;WE_TravelHeader();WE_TravelChoose(1);end
+  local pages=math.max(1,math.ceil(count/4));WE.travelPointPage=math.max(1,math.min(WE.travelPointPage or 1,pages));
+- WE_TravelPointPageText:SetText(string.format("Wegpunkte · Seite %d / %d",WE.travelPointPage,pages));
++ WE_TravelPointPageText:SetText(string.format(WE_L("Wegpunkte · Seite %d / %d"),WE.travelPointPage,pages));
+  for row=1,4 do local index=(WE.travelPointPage-1)*4+row;local x,y,z,zone=SmokeRoutes_Point(index);
+   WE.travelPointIndices=WE.travelPointIndices or {};WE.travelPointIndices[row]=x and index or nil;
+-  WE.labels["WE_TravelPoint"..row]:SetText(x and string.format("%d.  Zone %d  ·  %.1f / %.1f / %.1f",index,zone or 1,x,y,z) or "—");
++  WE.labels["WE_TravelPoint"..row]:SetText(x and string.format(WE_L("%d.  Zone %d  ·  %.1f / %.1f / %.1f"),index,zone or 1,x,y,z) or "—");
+   StyleButton(getglobal("WE_TravelPoint"..row),index==selected and "accent" or "normal");
+  end
+- local listPages=math.max(1,math.ceil(saved/8));WE.travelListPage=math.max(1,math.min(WE.travelListPage or 1,listPages));WE_TravelListCountText:SetText(string.format("%d Routen · Seite %d / %d",saved,WE.travelListPage,listPages));
++ local listPages=math.max(1,math.ceil(saved/8));WE.travelListPage=math.max(1,math.min(WE.travelListPage or 1,listPages));WE_TravelListCountText:SetText(string.format(WE_L("%d Routen · Seite %d / %d"),saved,WE.travelListPage,listPages));
+  for row=1,8 do local index=(WE.travelListPage-1)*8+row;local rid,rname,db,points,dist=SmokeRoutes_List(index);WE.travelListIds=WE.travelListIds or {};WE.travelListIds[row]=rid;
+-  WE.labels["WE_TravelSaved"..row]:SetText(rid and string.format("%d · %s\nNPC-DB %d · %d Punkte · %.0f Einheiten",rid,rname,db,points,dist) or "—");
++  WE.labels["WE_TravelSaved"..row]:SetText(rid and string.format(WE_L("%d · %s\nNPC-DB %d · %d Punkte · %.0f Einheiten"),rid,rname,db,points,dist) or "—");
+   StyleButton(getglobal("WE_TravelSaved"..row),rid and rid==WE.travelListID and "accent" or "normal");
+  end
+ end
+ local function BuildTravelPage(root)
+- local p="WE_PageTravel";Page(p,root,12,92,446,612);Section("WE_TravelSection",p,0,0,446,"Rauchreisen · Aufnahme und NPC-Option");
+- Label("WE_TravelSummary",p,0,30,446,40,"Route wird geladen …",C.success,12);
++ local p="WE_PageTravel";Page(p,root,12,92,446,612);Section("WE_TravelSection",p,0,0,446,WE_L("Rauchreisen · Aufnahme und NPC-Option"));
++ Label("WE_TravelSummary",p,0,30,446,40,WE_L("Route wird geladen …"),C.success,12);
+  local pane="WE_TravelEditPane";Page(pane,p,0,76,446,536);WE_TravelEditPane:Show();
+- Button("WE_TravelNew",pane,0,0,108,30,"Neu","normal",function() local recording,dirty=SmokeRoutes_State();if(recording or dirty) then StaticPopup_Show("WORLDEDITOR_SMOKEROUTE_NEW");else TravelAction("new");WE_TravelHeader();end end);
+- Button("WE_TravelRecord",pane,112,0,108,30,"Aufnehmen","accent",function() local _,_,count=SmokeRoutes_State();if(count>0) then StaticPopup_Show("WORLDEDITOR_SMOKEROUTE_RECORD");else TravelAction("record");end end);
+- Button("WE_TravelStop",pane,224,0,108,30,"Stoppen","normal",function() TravelAction("stop");end);
+- Button("WE_TravelPreview",pane,336,0,110,30,"Linie an/aus","normal",function() TravelAction("preview");end);
++ Button("WE_TravelNew",pane,0,0,108,30,WE_L("Neu"),"normal",function() local recording,dirty=SmokeRoutes_State();if(recording or dirty) then StaticPopup_Show("WORLDEDITOR_SMOKEROUTE_NEW");else TravelAction("new");WE_TravelHeader();end end);
++ Button("WE_TravelRecord",pane,112,0,108,30,WE_L("Aufnehmen"),"accent",function() local _,_,count=SmokeRoutes_State();if(count>0) then StaticPopup_Show("WORLDEDITOR_SMOKEROUTE_RECORD");else TravelAction("record");end end);
++ Button("WE_TravelStop",pane,224,0,108,30,WE_L("Stoppen"),"normal",function() TravelAction("stop");end);
++ Button("WE_TravelPreview",pane,336,0,110,30,WE_L("Linie an/aus"),"normal",function() TravelAction("preview");end);
+  -- Sizes below are chosen so that pre-baked skins exist (input 246x30/164x30, buttons 164x30/164x32, rows 500x25).
+- Label("WE_TravelNameLabel",pane,0,34,219,18,"Routenname",C.muted,12);Edit("WE_TravelName",pane,0,52,219,28,nil,"Bis 48 UTF-8-Bytes.");
+- Label("WE_TravelOptionLabel",pane,227,34,219,18,"Option am Start-NPC",C.muted,12);Edit("WE_TravelOption",pane,227,52,219,28,nil,"Bis 64 UTF-8-Bytes. Ergänzt vorhandene Gesprächsoptionen.");
+- Label("WE_TravelReturnLabel",pane,0,84,219,18,"Option am Ziel-NPC (Rückreise)",C.muted,12);Edit("WE_TravelReturn",pane,0,102,219,28,nil,"Bis 64 UTF-8-Bytes. Der Ziel-NPC fliegt die Route rückwärts.");
+- Label("WE_TravelTemplateLabel",pane,227,84,219,18,"NPC-Vorlage (Objekt-ID)",C.muted,12);Edit("WE_TravelTemplate",pane,227,102,219,28,nil,"Objekt-ID für neu erstellte Reise-NPCs. Aussehen später änderbar.");
++ Label("WE_TravelNameLabel",pane,0,34,219,18,WE_L("Routenname"),C.muted,12);Edit("WE_TravelName",pane,0,52,219,28,nil,WE_L("Bis 48 UTF-8-Bytes."));
++ Label("WE_TravelOptionLabel",pane,227,34,219,18,WE_L("Option am Start-NPC"),C.muted,12);Edit("WE_TravelOption",pane,227,52,219,28,nil,WE_L("Bis 64 UTF-8-Bytes. Ergänzt vorhandene Gesprächsoptionen."));
++ Label("WE_TravelReturnLabel",pane,0,84,219,18,WE_L("Option am Ziel-NPC (Rückreise)"),C.muted,12);Edit("WE_TravelReturn",pane,0,102,219,28,nil,WE_L("Bis 64 UTF-8-Bytes. Der Ziel-NPC fliegt die Route rückwärts."));
++ Label("WE_TravelTemplateLabel",pane,227,84,219,18,WE_L("NPC-Vorlage (Objekt-ID)"),C.muted,12);Edit("WE_TravelTemplate",pane,227,102,219,28,nil,WE_L("Objekt-ID für neu erstellte Reise-NPCs. Aussehen später änderbar."));
+  for row=1,4 do local r=row;Button("WE_TravelPoint"..row,pane,0,136+(row-1)*25,446,24,"—","normal",function() if(WE.travelPointIndices and WE.travelPointIndices[r]) then WE_TravelChoose(WE.travelPointIndices[r]);end end);end
+  Button("WE_TravelPrev",pane,0,238,34,26,"<","normal",function() WE.travelPointPage=math.max(1,(WE.travelPointPage or 1)-1);end);
+- Label("WE_TravelPointPage",pane,42,241,360,20,"Wegpunkte",C.muted,12);
++ Label("WE_TravelPointPage",pane,42,241,360,20,WE_L("Wegpunkte"),C.muted,12);
+  Button("WE_TravelNext",pane,412,238,34,26,">","normal",function() WE.travelPointPage=(WE.travelPointPage or 1)+1;end);
+  for i,axis in ipairs({"X","Y","Z"}) do local x=(i-1)*150;Label("WE_Travel"..axis.."Label",pane,x,268,146,16,axis,C.muted,12);Edit("WE_Travel"..axis,pane,x,284,146,28,function() WE_TravelEdit("set");end);end
+- Button("WE_TravelSet",pane,0,318,146,28,"Punkt setzen","normal",function() WE_TravelEdit("set");end);
+- Button("WE_TravelInsert",pane,150,318,146,28,"Danach einfügen","normal",function() WE_TravelEdit("insert");end);
+- Button("WE_TravelRemove",pane,300,318,146,28,"Punkt löschen","danger",function() local _,_,_,_,_,_,_,_,_,_,i=SmokeRoutes_State();TravelAction("remove",i);end);
++ Button("WE_TravelSet",pane,0,318,146,28,WE_L("Punkt setzen"),"normal",function() WE_TravelEdit("set");end);
++ Button("WE_TravelInsert",pane,150,318,146,28,WE_L("Danach einfügen"),"normal",function() WE_TravelEdit("insert");end);
++ Button("WE_TravelRemove",pane,300,318,146,28,WE_L("Punkt löschen"),"danger",function() local _,_,_,_,_,_,_,_,_,_,i=SmokeRoutes_State();TravelAction("remove",i);end);
+  local function Template() return tonumber(EditValue("WE_TravelTemplate") or "") or 0;end
+- Button("WE_TravelBind",pane,0,352,146,30,"Start-NPC wählen","normal",function() TravelAction("bindstart");end);
+- Button("WE_TravelSpawnStart",pane,150,352,146,30,"Start-NPC hier","normal",function() TravelAction("spawnstart",Template());end);
+- Button("WE_TravelPlayer",pane,300,352,146,30,"Meine Position","normal",function() local x,y,z=WorldEditor_GetPlayerPos();if(x) then ForceEdit("WE_TravelX",string.format("%.3f",x));ForceEdit("WE_TravelY",string.format("%.3f",y));ForceEdit("WE_TravelZ",string.format("%.3f",z));end end);
+- Button("WE_TravelBindEnd",pane,0,386,146,30,"Ziel-NPC wählen","normal",function() TravelAction("bindend");end);
+- Button("WE_TravelSpawnEnd",pane,150,386,146,30,"Ziel-NPC hier","normal",function() TravelAction("spawnend",Template());end);
+- Button("WE_TravelSave",pane,300,386,146,30,"Speichern","accent",function() TravelAction("save",EditValue("WE_TravelName"),EditValue("WE_TravelOption"),EditValue("WE_TravelReturn"));end);
+- Label("WE_TravelFeedback",pane,0,422,446,80,"Start-NPC wählen/erstellen, aufnehmen (auch über Zonen), am Ziel landen, Ziel-NPC wählen oder hier erstellen, stoppen, speichern. Speichern geht in jeder Zone.",C.muted,11);
+- Button("WE_TravelBrowse",pane,0,508,146,28,"Routenliste","normal",function() WE_TravelOpenList(true);end);
+- Button("WE_TravelNPC",pane,150,508,146,28,"Zum NPC","normal",function() WorldEditor_GoTo();end);
+- Button("WE_TravelTest",pane,300,508,146,28,"Probeflug","normal",function() TravelAction("test");end);
++ Button("WE_TravelBind",pane,0,352,146,30,WE_L("Start-NPC wählen"),"normal",function() TravelAction("bindstart");end);
++ Button("WE_TravelSpawnStart",pane,150,352,146,30,WE_L("Start-NPC hier"),"normal",function() TravelAction("spawnstart",Template());end);
++ Button("WE_TravelPlayer",pane,300,352,146,30,WE_L("Meine Position"),"normal",function() local x,y,z=WorldEditor_GetPlayerPos();if(x) then ForceEdit("WE_TravelX",string.format("%.3f",x));ForceEdit("WE_TravelY",string.format("%.3f",y));ForceEdit("WE_TravelZ",string.format("%.3f",z));end end);
++ Button("WE_TravelBindEnd",pane,0,386,146,30,WE_L("Ziel-NPC wählen"),"normal",function() TravelAction("bindend");end);
++ Button("WE_TravelSpawnEnd",pane,150,386,146,30,WE_L("Ziel-NPC hier"),"normal",function() TravelAction("spawnend",Template());end);
++ Button("WE_TravelSave",pane,300,386,146,30,WE_L("Speichern"),"accent",function() TravelAction("save",EditValue("WE_TravelName"),EditValue("WE_TravelOption"),EditValue("WE_TravelReturn"));end);
++ Label("WE_TravelFeedback",pane,0,422,446,80,WE_L("Start-NPC wählen/erstellen, aufnehmen (auch über Zonen), am Ziel landen, Ziel-NPC wählen oder hier erstellen, stoppen, speichern. Speichern geht in jeder Zone."),C.muted,11);
++ Button("WE_TravelBrowse",pane,0,508,146,28,WE_L("Routenliste"),"normal",function() WE_TravelOpenList(true);end);
++ Button("WE_TravelNPC",pane,150,508,146,28,WE_L("Zum NPC"),"normal",function() WorldEditor_GoTo();end);
++ Button("WE_TravelTest",pane,300,508,146,28,WE_L("Probeflug"),"normal",function() TravelAction("test");end);
+  local list="WE_TravelListPane";Page(list,p,0,76,446,536);
+- Label("WE_TravelListCount",list,0,0,446,22,"Gespeicherte Routen",C.text,13);
++ Label("WE_TravelListCount",list,0,0,446,22,WE_L("Gespeicherte Routen"),C.text,13);
+  for row=1,8 do local r=row;Button("WE_TravelSaved"..row,list,0,34+(row-1)*47,446,43,"—","normal",function() if(WE.travelListIds and WE.travelListIds[r]) then WE.travelListID=WE.travelListIds[r];end end);end
+  Button("WE_TravelListPrev",list,0,420,34,26,"<","normal",function() WE.travelListPage=math.max(1,(WE.travelListPage or 1)-1);end);
+  Button("WE_TravelListNext",list,412,420,34,26,">","normal",function() WE.travelListPage=(WE.travelListPage or 1)+1;end);
+- Button("WE_TravelListBack",list,42,420,108,26,"Zurück","normal",function() WE_TravelOpenList(false);end);
+- Button("WE_TravelListLoad",list,154,420,126,26,"Laden","accent",WE_TravelLoadSelected);
+- Button("WE_TravelListDelete",list,284,420,120,26,"Löschen","danger",function() if(WE.travelListID) then StaticPopup_Show("WORLDEDITOR_SMOKEROUTE_DELETE");end end);
+- Label("WE_TravelListFeedback",list,0,466,446,65,"Liste zeigt die Routen, die in dieser Zone starten (auch Rückreisen). Löschen entfernt die verknüpfte Rück- bzw. Hinreise mit.",C.muted,12);
++ Button("WE_TravelListBack",list,42,420,108,26,WE_L("Zurück"),"normal",function() WE_TravelOpenList(false);end);
++ Button("WE_TravelListLoad",list,154,420,126,26,WE_L("Laden"),"accent",WE_TravelLoadSelected);
++ Button("WE_TravelListDelete",list,284,420,120,26,WE_L("Löschen"),"danger",function() if(WE.travelListID) then StaticPopup_Show("WORLDEDITOR_SMOKEROUTE_DELETE");end end);
++ Label("WE_TravelListFeedback",list,0,466,446,65,WE_L("Liste zeigt die Routen, die in dieser Zone starten (auch Rückreisen). Löschen entfernt die verknüpfte Rück- bzw. Hinreise mit."),C.muted,12);
+  WE_TravelHeader();
+ end
+-StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_LOAD"]={text="Ungespeicherte Route verwerfen und die gewählte Route laden?",button1=ACCEPT,button2=CANCEL,OnAccept=WE_TravelLoadNow,timeout=0,hideOnEscape=1};
+-StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_NEW"]={text="Aktuelle Aufnahme oder ungespeicherte Route verwerfen?",button1=ACCEPT,button2=CANCEL,OnAccept=function() TravelAction("stop");TravelAction("new");WE_TravelHeader();end,timeout=0,hideOnEscape=1};
+-StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_RECORD"]={text="Bisherige Wegpunkte durch eine neue Flugaufnahme ersetzen?",button1=ACCEPT,button2=CANCEL,OnAccept=function() TravelAction("record");end,timeout=0,hideOnEscape=1};
+-StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_DELETE"]={text="Route, verknüpfte Rückreise und die Reiseoptionen an den NPCs dauerhaft löschen? (Die NPCs selbst bleiben stehen.)",button1=ACCEPT,button2=CANCEL,OnAccept=function() TravelAction("delete",WE.travelListID);TravelAction("list");end,timeout=0,hideOnEscape=1};
++StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_LOAD"]={text=WE_L("Ungespeicherte Route verwerfen und die gewählte Route laden?"),button1=ACCEPT,button2=CANCEL,OnAccept=WE_TravelLoadNow,timeout=0,hideOnEscape=1};
++StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_NEW"]={text=WE_L("Aktuelle Aufnahme oder ungespeicherte Route verwerfen?"),button1=ACCEPT,button2=CANCEL,OnAccept=function() TravelAction("stop");TravelAction("new");WE_TravelHeader();end,timeout=0,hideOnEscape=1};
++StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_RECORD"]={text=WE_L("Bisherige Wegpunkte durch eine neue Flugaufnahme ersetzen?"),button1=ACCEPT,button2=CANCEL,OnAccept=function() TravelAction("record");end,timeout=0,hideOnEscape=1};
++StaticPopupDialogs["WORLDEDITOR_SMOKEROUTE_DELETE"]={text=WE_L("Route, verknüpfte Rückreise und die Reiseoptionen an den NPCs dauerhaft löschen? (Die NPCs selbst bleiben stehen.)"),button1=ACCEPT,button2=CANCEL,OnAccept=function() TravelAction("delete",WE.travelListID);TravelAction("list");end,timeout=0,hideOnEscape=1};
+ 
+ local function BuildFooter(root)
+     Label("WE_Status",root,208,746,888,22,"",C.muted,12);
+-    Button("WE_Undo",root,208,782,140,32,"Rückgängig","normal",function() WorldEditor_Undo();end);
+-    Button("WE_Revert",root,356,782,140,32,"Zurücksetzen","normal",function() WorldEditor_Revert();end);
+-    Button("WE_Copy",root,504,782,110,32,"Kopie","normal",function() WorldEditor_Duplicate();end);
+-    Button("WE_Delete",root,622,782,110,32,"Löschen","danger",function() if WorldEditor_GetSelection() then StaticPopup_Show("WORLDEDITOR_DELETE");end end);
+-    Button("WE_Save",root,740,782,140,32,"Speichern","success",function() WE_RequestSave();end);
+-    Check("WE_OptSave",root,896,789,"Dauerhaft speichern",nil,"In der Datenbank speichern",176);
++    Button("WE_Undo",root,208,782,140,32,WE_L("Rückgängig"),"normal",function() WorldEditor_Undo();end);
++    Button("WE_Revert",root,356,782,140,32,WE_L("Zurücksetzen"),"normal",function() WorldEditor_Revert();end);
++    Button("WE_Copy",root,504,782,110,32,WE_L("Kopie"),"normal",function() WorldEditor_Duplicate();end);
++    Button("WE_Delete",root,622,782,110,32,WE_L("Löschen"),"danger",function() if WorldEditor_GetSelection() then StaticPopup_Show("WORLDEDITOR_DELETE");end end);
++    Button("WE_Save",root,740,782,140,32,WE_L("Speichern"),"success",function() WE_RequestSave();end);
++    Check("WE_OptSave",root,896,789,WE_L("Dauerhaft speichern"),nil,WE_L("In der Datenbank speichern"),176);
+ end
+ 
+ function WE_Build()
+@@ -1089,7 +1106,7 @@ function WE_Build()
+ 		WE.built = true;
+ 	else
+ 		WE.buildFailed = true;
+-		if (DEFAULT_CHAT_FRAME) then DEFAULT_CHAT_FRAME:AddMessage("|cffff5555WorldEditor: Aufbau fehlgeschlagen: " .. tostring(err) .. "|r"); end
++		if (DEFAULT_CHAT_FRAME) then DEFAULT_CHAT_FRAME:AddMessage(WE_L("|cffff5555WorldEditor: Aufbau fehlgeschlagen: ") .. tostring(err) .. "|r"); end
+ 	end
+ end
+ 
+@@ -1222,19 +1239,19 @@ function WE_Refresh()
+ 	local text, level, serial = WorldEditor_GetStatus();
+ 	if (serial ~= WE.lastSerial) then
+ 		WE.lastSerial = serial;
+-		Status(text, level);
++		Status(WE_LStatus(text), level);
  	end
  
 -	local id, orgID, name, template, x, y, z, dir, infoValid, saved, dirty, placing, saving, undoCount = WorldEditor_GetSelection();
@@ -63,9 +1028,34 @@ index 51df70b..d7fa884 100644
 -			for _, f in ipairs({ "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir" }) do ForceEdit(f, ""); end
 +			for _, f in ipairs({ "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir", "WE_ObjSize" }) do ForceEdit(f, ""); end
  		end
- 		WE_SelNameText:SetText(orgID and "Wird gespeichert ..." or "Nichts ausgewählt");
+-		WE_SelNameText:SetText(orgID and "Wird gespeichert ..." or "Nichts ausgewählt");
++		WE_SelNameText:SetText(orgID and WE_L("Wird gespeichert ...") or WE_L("Nichts ausgewählt"));
  		WE_SelBadgeText:SetText("");
-@@ -1261,6 +1270,7 @@ function WE_Refresh()
+-		WE_SelInfoText:SetText("Ein Objekt in der Welt anklicken, \"Ziel übernehmen\" oder in der Liste wählen.");
++		WE_SelInfoText:SetText(WE_L("Ein Objekt in der Welt anklicken, \"Ziel übernehmen\" oder in der Liste wählen."));
+ 		return;
+ 	end
+ 
+@@ -1248,19 +1265,20 @@ function WE_Refresh()
+ 
+ 	WE_SelNameText:SetText(name ~= "" and name or template);
+ 	local badge, color;
+-	if (not infoValid) then badge, color = "lädt ...", C.muted;
+-	elseif (saved) then badge, color = "DAUERHAFT", C.success;
+-	else badge, color = "TEMPORÄR", C.warning; end
+-	if (dirty) then badge, color = "UNGESPEICHERT", C.warning; end
+-	if (placing) then badge, color = "PLATZIEREN", C.accent; end
++	if (not infoValid) then badge, color = WE_L("lädt ..."), C.muted;
++	elseif (saved) then badge, color = WE_L("DAUERHAFT"), C.success;
++	else badge, color = WE_L("TEMPORÄR"), C.warning; end
++	if (dirty) then badge, color = WE_L("UNGESPEICHERT"), C.warning; end
++	if (placing) then badge, color = WE_L("PLATZIEREN"), C.accent; end
+ 	WE_SelBadgeText:SetText(badge);
+ 	Paint(WE_SelBadgeText, color);
+-	WE_SelInfoText:SetText(string.format("Vorlage %d%s   ·   Objekt %d\nX %.1f   Y %.1f   Z %.1f   Richtung %.0f°",
++	WE_SelInfoText:SetText(string.format(WE_L("Vorlage %d%s   ·   Objekt %d\nX %.1f   Y %.1f   Z %.1f   Richtung %.0f°"),
+ 		orgID, template ~= "" and (" (" .. template .. ")") or "", id, x, y, z, dir));
+ 
  	local values = { x, y, z, dir };
  	local fields = { "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir" };
  	for i = 1, 4 do SetEdit(fields[i], string.format("%.1f", values[i])); end
@@ -73,12 +1063,31 @@ index 51df70b..d7fa884 100644
  
  	if (infoValid and WE.infoFor ~= id) then
  		WE.infoFor = id;
-@@ -1323,6 +1333,15 @@ function WE_UpdateTemplateName()
+@@ -1300,7 +1318,7 @@ function WE_CollectMode()
+ end
+ 
+ function WE_FlagsChanged()
+-	WE_PropModeHexText:SetText("Mode " .. Hex(WE_CollectMode()) .. "   (Speichern übernimmt die Häkchen)");
++	WE_PropModeHexText:SetText(WE_L("Mode ") .. Hex(WE_CollectMode()) .. WE_L("   (Speichern übernimmt die Häkchen)"));
+ end
+ 
+ function WE_DefaultFlags()
+@@ -1315,14 +1333,23 @@ function WE_UpdateTemplateName()
+ 	local name, kind = nil, nil;
+ 	if (id) then name, kind = WorldEditor_ObjectName(id); end
+ 	if (name) then
+-		WE_PropOrgNameText:SetText(name .. "  ·  " .. kind);
++		WE_PropOrgNameText:SetText(name .. "  ·  " .. WE_L(kind));
+ 		Paint(WE_PropOrgNameText, C.muted);
+ 	else
+-		WE_PropOrgNameText:SetText("Unbekannte ID");
++		WE_PropOrgNameText:SetText(WE_L("Unbekannte ID"));
+ 		Paint(WE_PropOrgNameText, C.danger);
  	end
  end
  
 +function WE_ChangeSize(delta)
-+	if (not WorldEditor_SetScale) then Status("Die Größe braucht den neuen Client.", 2); return; end
++	if (not WorldEditor_SetScale) then Status(WE_L("Die Größe braucht den neuen Client."), 2); return; end
 +	local size = select(15, WorldEditor_GetSelection());
 +	if (not size) then return; end
 +	WE.edited["WE_ObjSize"] = nil;
@@ -89,7 +1098,14 @@ index 51df70b..d7fa884 100644
  function WE_ApplyNumbers()
  	local fields = { "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir" };
  	local v, any = {}, false;
-@@ -1336,8 +1355,18 @@ function WE_ApplyNumbers()
+@@ -1330,14 +1357,24 @@ function WE_ApplyNumbers()
+ 		if (WE.edited[fields[i]]) then
+ 			v[i] = ParseNumber(EditValue(fields[i]));
+ 			if (v[i] == nil) then
+-				Status("Keine gültige Zahl: " .. EditValue(fields[i]), 2);
++				Status(WE_L("Keine gültige Zahl: ") .. EditValue(fields[i]), 2);
+ 				return;
+ 			end
  			any = true;
  		end
  	end
@@ -97,7 +1113,7 @@ index 51df70b..d7fa884 100644
 +	if (WE.edited["WE_ObjSize"]) then
 +		size = ParseNumber(EditValue("WE_ObjSize"));
 +		if (size == nil or size < 5 or size > 2000) then
-+			Status("Größe bitte zwischen 5 und 2000 %.", 2);
++			Status(WE_L("Größe bitte zwischen 5 und 2000 %."), 2);
 +			return;
 +		end
 +	end
@@ -108,6 +1124,167 @@ index 51df70b..d7fa884 100644
  	WE_Refresh();
  end
  
+@@ -1350,7 +1387,7 @@ function WE_FillPlayerPosition()
+ 		ForceEdit(fields[i], string.format("%.1f", values[i]));
+ 		WE.edited[fields[i]] = true;
+ 	end
+-	Status("Deine Position steht in den Feldern. \"Zahlen setzen\" übernimmt sie.", 0);
++	Status(WE_L("Deine Position steht in den Feldern. \"Zahlen setzen\" übernimmt sie."), 0);
+ end
+ 
+ -- Save: position plus everything on the properties page (once the server data was there).
+@@ -1386,13 +1423,13 @@ function WE_RefreshNearby()
+ 	local count = WorldEditor_FindNearby(250, EditValue("WE_ObjFilter"));
+ 	local pages = math.max(1, math.ceil(count / 4));
+ 	WE.nearPage = math.max(1, math.min(WE.nearPage, pages));
+-	WE_ObjNearCountText:SetText(string.format("%d Objekte  ·  Seite %d/%d", count, WE.nearPage, pages));
++	WE_ObjNearCountText:SetText(string.format(WE_L("%d Objekte  ·  Seite %d/%d"), count, WE.nearPage, pages));
+ 	local first = (WE.nearPage - 1) * 4;
+ 	for i = 1, 4 do
+ 		local id, name, orgID, distance, kind = WorldEditor_GetNearby(first + i);
+ 		WE.nearRows[i] = id;
+ 		if (id) then
+-			SetRow("WE_ObjNear" .. i, string.format("%s   [%d]", name, orgID), string.format("%s  %.0f m", kind, distance), id == WE.selected);
++			SetRow("WE_ObjNear" .. i, string.format("%s   [%d]", name, orgID), string.format("%s  %.0f m", WE_L(kind), distance), id == WE.selected);
+ 		else
+ 			SetRow("WE_ObjNear" .. i, nil);
+ 		end
+@@ -1405,9 +1442,9 @@ function WE_RefreshWaypoints()
+ 	if (not WE.built) then return; end
+ 	local count, loaded, dirty, selected = WorldEditor_WP_State();
+ 	local text;
+-	if (not WE.selected) then text = "Erst ein NPC auswählen";
+-	elseif (not loaded) then text = "lädt ...";
+-	else text = string.format("%d Wegpunkte%s", count, dirty and "  ·  UNGESPEICHERT" or ""); end
++	if (not WE.selected) then text = WE_L("Erst ein NPC auswählen");
++	elseif (not loaded) then text = WE_L("lädt ...");
++	else text = string.format(WE_L("%d Wegpunkte%s"), count, dirty and WE_L("  ·  UNGESPEICHERT") or ""); end
+ 	WE_WPStateText:SetText(text);
+ 	Paint(WE_WPStateText, dirty and C.warning or C.muted);
+ 
+@@ -1488,20 +1525,20 @@ function WE_RefreshFound()
+ 	local count = WE.foundCount or 0;
+ 	local pages = math.max(1, math.ceil(count / 11));
+ 	WE.foundPage = math.max(1, math.min(WE.foundPage, pages));
+-	WE_CrCountText:SetText(count >= 400 and "400+ Treffer, Suche eingrenzen" or string.format("%d Treffer  ·  Seite %d/%d", count, WE.foundPage, pages));
++	WE_CrCountText:SetText(count >= 400 and WE_L("400+ Treffer, Suche eingrenzen") or string.format(WE_L("%d Treffer  ·  Seite %d/%d"), count, WE.foundPage, pages));
+ 	local first = (WE.foundPage - 1) * 11;
+ 	for i = 1, 11 do
+ 		local id, name, kind = WorldEditor_GetFound(first + i);
+ 		WE.foundRows[i] = id;
+ 		if (id) then
+-			SetRow("WE_CrRow" .. i, name, string.format("%s  %d", kind, id), id == WE.foundSelected);
++			SetRow("WE_CrRow" .. i, name, string.format("%s  %d", WE_L(kind), id), id == WE.foundSelected);
+ 		else
+ 			SetRow("WE_CrRow" .. i, nil);
+ 		end
+ 	end
+ 	if (WE.foundSelected) then
+ 		local name, kind = WorldEditor_ObjectName(WE.foundSelected);
+-		WE_CrSelText:SetText(string.format("%s  ·  %s %d", name or "?", kind or "", WE.foundSelected));
++		WE_CrSelText:SetText(string.format("%s  ·  %s %d", name or "?", WE_L(kind) or "", WE.foundSelected));
+ 	else
+ 		WE_CrSelText:SetText("");
+ 	end
+@@ -1511,7 +1548,7 @@ end
+ 
+ function WE_CreateSelected(where)
+ 	if (not WE.foundSelected) then
+-		Status("Erst ein Objekt aus der Liste wählen.", 1);
++		Status(WE_L("Erst ein Objekt aus der Liste wählen."), 1);
+ 		return;
+ 	end
+ 	WorldEditor_Create(WE.foundSelected, where, Checked(WE_CrSave));
+@@ -1530,12 +1567,12 @@ function WE_RefreshMarkers()
+ 		local n = first + i;
+ 		local id, name, flags = WorldEditor_MK_Group(n);
+ 		if (id) then
+-			SetRow("WE_MkGroup" .. i, string.format("%s   [%d]", name ~= "" and name or "Gruppe", id), string.format("%d Marker", flags), n == group);
++			SetRow("WE_MkGroup" .. i, string.format("%s   [%d]", name ~= "" and name or WE_L("Gruppe"), id), string.format(WE_L("%d Marker"), flags), n == group);
+ 		else
+ 			SetRow("WE_MkGroup" .. i, nil);
+ 		end
+ 	end
+-	WE_MkCountText:SetText(group > 0 and string.format("%d Marker%s", count, dirty and "  ·  UNGESPEICHERT" or "") or "Gruppe wählen");
++	WE_MkCountText:SetText(group > 0 and string.format(WE_L("%d Marker%s"), count, dirty and WE_L("  ·  UNGESPEICHERT") or "") or WE_L("Gruppe wählen"));
+ 	Paint(WE_MkCountText, dirty and C.warning or C.muted);
+ 	local pages = math.max(1, math.ceil(count / 8));
+ 	WE.markerPage = math.max(1, math.min(WE.markerPage, pages));
+@@ -1544,7 +1581,7 @@ function WE_RefreshMarkers()
+ 		local n = first + i;
+ 		local flagID, x, y, z, d = WorldEditor_MK_Get(n);
+ 		if (flagID) then
+-			SetRow("WE_MkRow" .. i, string.format("Marker %d", flagID), string.format("%.0f / %.0f", x, z), n == marker);
++			SetRow("WE_MkRow" .. i, string.format(WE_L("Marker %d"), flagID), string.format("%.0f / %.0f", x, z), n == marker);
+ 		else
+ 			SetRow("WE_MkRow" .. i, nil);
+ 		end
+@@ -1554,21 +1591,21 @@ end
+ -- --------------------------------------------------------------------------------------------
+ -- Confirmations
+ StaticPopupDialogs["WORLDEDITOR_DELETE"] = {
+-	text = "Objekt wirklich löschen? Ein dauerhaft gespeichertes Objekt wird auch aus der Datenbank entfernt.",
++	text = WE_L("Objekt wirklich löschen? Ein dauerhaft gespeichertes Objekt wird auch aus der Datenbank entfernt."),
+ 	button1 = ACCEPT, button2 = CANCEL,
+ 	OnAccept = function(this) WorldEditor_Delete(); end,
+ 	showAlert = 1, timeout = 0, hideOnEscape = 1
+ };
+ 
+ StaticPopupDialogs["WORLDEDITOR_UNSAVE"] = {
+-	text = "\"Dauerhaft speichern\" ist aus: Das Objekt wird aus der Datenbank entfernt und verschwindet beim nächsten Server-Neustart. Fortfahren?",
++	text = WE_L("\"Dauerhaft speichern\" ist aus: Das Objekt wird aus der Datenbank entfernt und verschwindet beim nächsten Server-Neustart. Fortfahren?"),
+ 	button1 = ACCEPT, button2 = CANCEL,
+ 	OnAccept = function(this) WE_DoSave(); end,
+ 	showAlert = 1, timeout = 0, hideOnEscape = 1
+ };
+ 
+ StaticPopupDialogs["WORLDEDITOR_DELETE_GROUP"] = {
+-	text = "Die ganze Marker-Gruppe mit allen Markern löschen?",
++	text = WE_L("Die ganze Marker-Gruppe mit allen Markern löschen?"),
+ 	button1 = ACCEPT, button2 = CANCEL,
+ 	OnAccept = function(this) local _, g = WorldEditor_MK_State(); WorldEditor_MK_DeleteGroup(g); end,
+ 	showAlert = 1, timeout = 0, hideOnEscape = 1
+@@ -1586,14 +1623,14 @@ SlashCmdList["WORLDEDITORBOOK"]=function()
+     WE_Build();
+     if WE.built then
+         WorldEditor_Frame:Show();
+-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffcbb070WorldEditor Altgold GM 3.0 · GM-Oberfläche geladen.|r");end
++        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(WE_L("|cffcbb070WorldEditor Altgold GM 3.0 · GM-Oberfläche geladen.|r"));end
+     end
+ end;
+ SLASH_WORLDEDITORBOOKDIAG1="/wediag";
+ SlashCmdList["WORLDEDITORBOOKDIAG"]=function()
+-    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WorldEditor "..WE.version.." | built="..tostring(WE.built).." | skin="..tostring(WE.skinReady).." | Modus="..WE.textureMode.." | Layer="..tostring(WE.layerCount).." | Texturen: "..SKIN);end
++    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WorldEditor "..WE.version.." | built="..tostring(WE.built).." | skin="..tostring(WE.skinReady)..WE_L(" | Modus=")..WE.textureMode..WE_L(" | Layer=")..tostring(WE.layerCount)..WE_L(" | Texturen: ")..SKIN);end
+ end;
+-if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffcbb070WorldEditor Altgold GM 3.0 geladen · /webook|r");end
++if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(WE_L("|cffcbb070WorldEditor Altgold GM 3.0 geladen · /webook|r"));end
+ 
+ -- Switch only image format. Artwork and live values remain untouched.
+ function WE_SetTextureMode(mode)
+@@ -1603,11 +1640,11 @@ function WE_SetTextureMode(mode)
+     for _,entry in pairs(WE.skinFiles) do
+         entry.texture:SetFile(SKIN..entry.stem.."."..mode);
+     end
+-    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("WorldEditor Altgold GM 3.0 · Texturmodus: "..mode);end
++    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(WE_L("WorldEditor Altgold GM 3.0 · Texturmodus: ")..mode);end
+ end;
+ SLASH_WORLDEDITORBOOKFORMAT1="/weformat";
+ SlashCmdList["WORLDEDITORBOOKFORMAT"]=function(editBox,message)
+     local mode=string.lower(Trim(message or ""));
+     if mode=="dds" or mode=="tga" then WE_SetTextureMode(mode);
+-    elseif DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("/weformat dds oder /weformat tga");end
++    elseif DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(WE_L("/weformat dds oder /weformat tga"));end
+ end;
+diff --git a/Resource/interface/addons/WorldEditor/WorldEditor.toc b/Resource/interface/addons/WorldEditor/WorldEditor.toc
+index d283775..f1faa2f 100644
+--- a/Resource/interface/addons/WorldEditor/WorldEditor.toc
++++ b/Resource/interface/addons/WorldEditor/WorldEditor.toc
+@@ -1,3 +1,4 @@
++WorldEditorLang.lua
+ WorldEditor.lua
+ WorldEditor.xml
+ BossForge.xml
 diff --git a/Resource/interface/addons/WorldEditor/WorldEditor.xml b/Resource/interface/addons/WorldEditor/WorldEditor.xml
 index c278d90..3043602 100644
 --- a/Resource/interface/addons/WorldEditor/WorldEditor.xml
@@ -2415,10 +3592,10 @@ index f136185..bccf8d5 100644
  if ($LASTEXITCODE -ne 0) { throw "Build failed." }
  Copy-Item $tmpOut $Out -Force
 diff --git a/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt b/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
-index 401f7af..5eaca7c 100644
+index 401f7af..c9a10d5 100644
 --- a/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
 +++ b/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
-@@ -14,6 +14,13 @@ Server\RuneGr2Cache\
+@@ -14,19 +14,26 @@ Server\RuneGr2Cache\
  ServerBG\RuneGr2Cache\
  Setup\
  Resource\*.lnk
@@ -2432,8 +3609,28 @@ index 401f7af..5eaca7c 100644
  
  # developer folder: videos, editor settings, build output (all of it is created again by a build)
  @dev\Videos\
+ @dev\.vscode\
+ @dev\**\.vscode\
+ @dev\SourceCodeVS2019\_build\
+-# build folders named obj (listed one by one: the assimp sources also have a folder called Obj)
+-@dev\SourceCodeVS2005\Tools\RAServerMonitor\RAServerMonitor_UI\obj\
+-@dev\SourceCodeVS2019\Tools\ObjectSoul\tools\SchemaDump\obj\
+-@dev\SourceCodeVS2019\Tools\RunewakerFDBExtract\obj\
+-@dev\SourceCodeVS2019\Tools\ServerInstall\obj\
+-@dev\**\obj\Release\
+-@dev\**\obj\Debug\
++# build folders named obj (listed one by one: the assimp sources also have a folder called Obj)
++@dev\SourceCodeVS2005\Tools\RAServerMonitor\RAServerMonitor_UI\obj\
++@dev\SourceCodeVS2019\Tools\ObjectSoul\tools\SchemaDump\obj\
++@dev\SourceCodeVS2019\Tools\RunewakerFDBExtract\obj\
++@dev\SourceCodeVS2019\Tools\ServerInstall\obj\
++@dev\**\obj\Release\
++@dev\**\obj\Debug\
+ @dev\**\obj\x64\
+ @dev\**\.vs\
+ @dev\**\ipch\
 diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs b/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
-index 18eeaef..c4aee48 100644
+index 18eeaef..c741915 100644
 --- a/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
 +++ b/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
 @@ -26,6 +26,7 @@ namespace ServerInstall
@@ -2444,7 +3641,33 @@ index 18eeaef..c4aee48 100644
          public string DevRoot = @"C:\" + Engine.DevFolder;   // developer folder from the package (fixed: build scripts use this path)
          public string ProjectName = Engine.DefaultName;
          public string Account = "";
-@@ -243,6 +244,7 @@ namespace ServerInstall
+@@ -34,6 +35,8 @@ namespace ServerInstall
+         public bool AllowNetwork;
+         public string NetworkIp = "";
+         public bool Shortcuts = true;
++        public bool Content = true;          // update 1.1: new zones, quests, characters … (read from the official game)
++        public string ContentSource = "";    // folder of an installed official game, "" = patch server
+         public string BakDir = "";
+         public string SqlInstance = "";      // "" = automatic, "*new" = install Express
+         public string SqlUser = "";          // "" = Windows login
+@@ -45,7 +48,7 @@ namespace ServerInstall
+         // (ROMDEV2 on port 1633, …), all game and controller ports + 200 per slot, own controller service, own developer folder
+         public int Slot;
+ 
+-        static readonly string[] Keys = { "Root", "Package", "DevRoot", "ProjectName", "Account", "Password", "PublicServer", "AllowNetwork", "NetworkIp", "Shortcuts", "BakDir", "SqlInstance", "SqlUser", "SqlPassword", "Databases", "InstallSsms", "German", "Slot" };
++        static readonly string[] Keys = { "Root", "Package", "DevRoot", "ProjectName", "Account", "Password", "PublicServer", "AllowNetwork", "NetworkIp", "Shortcuts", "Content", "ContentSource", "BakDir", "SqlInstance", "SqlUser", "SqlPassword", "Databases", "InstallSsms", "German", "Slot" };
+ 
+         public string Serialize()
+         {
+@@ -161,6 +164,7 @@ namespace ServerInstall
+             Add("db", GameDatabases);
+             Add("config", ServerConfig);
+             Add("account", GameAccount);
++            if (S.Content) Add("content", Contents);
+             Add("service", ControllerService);
+             if (S.InstallSsms) Add("ssms", InstallSsms);
+             Add("finish", FirewallAndShortcuts);
+@@ -243,6 +247,7 @@ namespace ServerInstall
              var marker = Path.Combine(S.Root, @"Setup\package.id");
              var done = File.Exists(marker) ? File.ReadAllText(marker).Trim() : "";
              var m = Manifest.Read(S.Package);
@@ -2452,7 +3675,7 @@ index 18eeaef..c4aee48 100644
              if (m == null)
              {
                  if (done == "") throw new StepFailed(T.F("e.pkgnone", S.Package));
-@@ -295,9 +297,39 @@ namespace ServerInstall
+@@ -295,11 +300,41 @@ namespace ServerInstall
              });
              Directory.CreateDirectory(Path.GetDirectoryName(marker));
              File.WriteAllText(marker, m.Id);
@@ -2460,8 +3683,8 @@ index 18eeaef..c4aee48 100644
              Write("Unpacked " + m.Files + " files (" + Gb(m.Bytes) + " GB) in " + (int)(DateTime.Now - t0).TotalMinutes + " min.");
              CopySelf();
              Detail(T.F("st.files.ok", Gb(m.Bytes)));
-+        }
-+
+         }
+ 
 +        /// <summary>Two volumes at a time from the GitHub release; what is already there is kept.</summary>
 +        void LoadPackage(Manifest m)
 +        {
@@ -2489,13 +3712,102 @@ index 18eeaef..c4aee48 100644
 +            }
 +            catch (AggregateException ex) { throw ex.Flatten().InnerExceptions.OrderBy(e => e is StepFailed ? 0 : 1).First(); }
 +            Write("Package loaded: " + Gb(m.PackedBytes) + " GB");
++        }
++
+         static string Gb(long bytes) { return (bytes / (1024.0 * 1024 * 1024)).ToString("0.0"); }
+ 
+         /// <summary>Name of a program running from folder (e.g. an editor that would lock files), or null.</summary>
+@@ -792,7 +827,7 @@ namespace ServerInstall
+         /// <summary>Mixed mode, TCP enabled, fixed port (1433, or 1433 + 200 per slot for a further setup), service automatic and running.</summary>
+         void ConfigureInstance(Dictionary<string, string> all)
+         {
+-            // another instance on the same port?
++            // another instance on the same port?
+             var port = SqlPort.ToString();
+             foreach (var kv in all)
+             {
+@@ -1357,6 +1392,35 @@ namespace ServerInstall
+             Detail(parts.Count == 0 ? (T.German ? "Nichts zu tun" : "Nothing to do") : string.Join(" · ", parts));
          }
  
-         static string Gb(long bytes) { return (bytes / (1024.0 * 1024 * 1024)).ToString("0.0"); }
++        // ------------------------------------------------------------------ update 1.1
++
++        /// <summary>
++        /// Everything of update 1.1. The game itself works without it, so a problem here (no connection to the patch server …)
++        /// does not stop the setup: "Choose content" on the start page does the same again.
++        /// </summary>
++        void Contents()
++        {
++            string zip = null;
++            try
++            {
++                Doing(T.Get("c.a.source"));
++                zip = ContentPackage.Extract();
++                var r = new Recipe(zip);
++                var units = ContentEngine.Units(r);
++                var en = new ContentEngine(r) { Game = S.Root, Dev = S.DevRoot, Source = S.ContentSource, SqlUser = S.SqlUser, SqlPassword = S.SqlPassword };
++                en.Log = s => Write("  " + s);
++                en.Activity = (s, p) => { var h = Activity; if (h != null) h(s, p); };
++                en.Install(units);
++                Detail(T.F("st.content.ok", r.Zones.Count, r.Spawns.Count.ToString("N0")));
++            }
++            catch (Exception ex)
++            {
++                Write(ex.ToString());
++                Warn(T.F("st.content.bad", ex is StepFailed ? ex.Message : ex.GetType().Name + ": " + ex.Message));
++            }
++            finally { try { if (zip != null) File.Delete(zip); } catch { } }
++        }
++
+         void Shortcut(string lnk, string target, string workDir)
+         {
+             try
 diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs b/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
-index 5e2d2fc..9922882 100644
+index 5e2d2fc..940621f 100644
 --- a/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
 +++ b/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
+@@ -30,7 +30,7 @@ namespace ServerInstall
+         // settings page controls
+         TextBox tProject, tName, tPw, tPw2, tIp;
+         RadioButton rDev, rPublic;
+-        CheckBox cLan, cShortcuts, cSsms;
++        CheckBox cLan, cShortcuts, cSsms, cContent;
+         Label lError;
+ 
+         // install page controls
+@@ -56,7 +56,7 @@ namespace ServerInstall
+             MaximizeBox = false;
+             StartPosition = FormStartPosition.CenterScreen;
+             BackColor = Theme.Bg;
+-            ClientSize = new Size(920, 660);
++            ClientSize = new Size(920, 710);
+             DoubleBuffered = true;
+             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+             if (!resume && !unattended && PackageMode) DetectExisting();   // unattended runs choose with --parallel
+@@ -84,18 +84,18 @@ namespace ServerInstall
+         {
+             SuspendLayout();
+             Controls.Clear();
+-            side = new Sidebar { Location = new Point(0, 0), Size = new Size(240, 660), ProjectName = S.ProjectName };
++            side = new Sidebar { Location = new Point(0, 0), Size = new Size(240, 710), ProjectName = S.ProjectName };
+             Controls.Add(side);
+ 
+             title = Theme.Label(this, "", 284, 34, 600, 36, Theme.Serif(19f), Theme.Text);
+             sub = Theme.Label(this, "", 286, 76, 590, 44, Theme.Ui(10f), Theme.Dim);
+-            content = new Panel { Location = new Point(286, 132), Size = new Size(600, 440), BackColor = Theme.Bg };
++            content = new Panel { Location = new Point(286, 132), Size = new Size(600, 490), BackColor = Theme.Bg };
+             Controls.Add(content);
+ 
+-            var line = new Panel { Location = new Point(240, 588), Size = new Size(680, 1), BackColor = Theme.Line };
++            var line = new Panel { Location = new Point(240, 638), Size = new Size(680, 1), BackColor = Theme.Line };
+             Controls.Add(line);
+-            primary = new GoldButton { Primary = true, Location = new Point(920 - 34 - 160, 604), Size = new Size(160, 38) };
+-            secondary = new GoldButton { Primary = false, Location = new Point(920 - 34 - 160 - 12 - 160, 604), Size = new Size(160, 38) };
++            primary = new GoldButton { Primary = true, Location = new Point(920 - 34 - 160, 654), Size = new Size(160, 38) };
++            secondary = new GoldButton { Primary = false, Location = new Point(920 - 34 - 160 - 12 - 160, 654), Size = new Size(160, 38) };
+             primary.Click += (s, e) => Primary();
+             secondary.Click += (s, e) => Secondary();
+             Controls.Add(primary);
 @@ -148,6 +148,7 @@ namespace ServerInstall
          void Secondary()
          {
@@ -2544,7 +3856,25 @@ index 5e2d2fc..9922882 100644
                  lTarget.ForeColor = Theme.Dim;
                  lTarget.Text = text;
                  primary.Enabled = true;
-@@ -666,6 +684,11 @@ namespace ServerInstall
+@@ -411,6 +429,9 @@ namespace ServerInstall
+             cSsms = Theme.Check(content, T.Get("s.ssms"), 290, 388, 310);
+             cSsms.Checked = S.InstallSsms;
+             Theme.Label(content, T.Get("s.ssmshint"), 314, 410, 286, 30, Theme.Ui(8.5f), Theme.Faint);
++            cContent = Theme.Check(content, T.Get("s.content"), 0, 442, 600);
++            cContent.Checked = S.Content;
++            Theme.Label(content, T.Get("s.contenthint"), 24, 465, 576, 18, Theme.Ui(8.5f), Theme.Faint);
+ 
+             var adv = Theme.Link(content, T.Get("s.adv") + " …", 480, 226, 120);
+             adv.LinkClicked += (s, e) => { using (var d = new AdvancedDialog(S)) d.ShowDialog(this); };
+@@ -430,6 +451,7 @@ namespace ServerInstall
+             S.NetworkIp = tIp.Text.Trim();
+             S.Shortcuts = cShortcuts.Checked;
+             S.InstallSsms = cSsms.Checked;
++            S.Content = cContent.Checked;
+             if (!validate) return true;
+             string err = Validate(S, tPw2.Text);
+             lError.Text = err ?? "";
+@@ -666,6 +688,11 @@ namespace ServerInstall
              }
              var folder = Theme.Link(content, T.Get("btn.folder"), 0, Math.Max(y + 6, 330), 200);
              folder.LinkClicked += (s, e) => Process.Start("explorer.exe", "\"" + S.Root + "\"");
@@ -2557,7 +3887,7 @@ index 5e2d2fc..9922882 100644
              {
                  var devFolder = Theme.Link(content, T.Get("btn.devfolder"), 220, folder.Top, 220);
 diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs b/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
-index f7d37bc..45be40a 100644
+index f7d37bc..c7716df 100644
 --- a/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
 +++ b/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
 @@ -5,8 +5,8 @@ using System.Windows.Forms;
@@ -2600,7 +3930,7 @@ index f7d37bc..45be40a 100644
              var root = val("--root") ?? (package != "" ? @"C:\Runewaker" : exeDir);
  
              if (has("--selftest")) return SelfTest.Run(val("--root") ?? exeDir);
-@@ -80,6 +95,40 @@ namespace ServerInstall
+@@ -80,6 +95,38 @@ namespace ServerInstall
                  return PackageTest.Run(val("--package") ?? exeDir, val("--test-unpack"),
                      val("--game-source") ?? @"C:\Runewaker", val("--dev-source") ?? @"C:\" + Engine.DevFolder);
  
@@ -2620,9 +3950,8 @@ index f7d37bc..45be40a 100644
 +                {
 +                    zip = ContentPackage.Extract();
 +                    var r = new Recipe(zip);
-+                    var groups = r.Tables.Values.SelectMany(t => t.Rows).Select(x => ContentEngine.UnitOf(x.Group)).Concat(r.Files.Select(x => x.Group)).Concat(r.Own.Select(x => x.Unit)).Concat(r.Spawns.Select(x => x[0])).Concat(new[] { "upd_text" })
-+                        .Where(x => x != "base" && x != "auto" && x != "map" && x != "wdb").GroupBy(x => x).ToList();
-+                    if (val("--content-list") != null) { File.WriteAllLines(val("--content-list"), groups.OrderBy(g => g.Key).Select(g => g.Key + "\t" + g.Count())); return 0; }
++                    var names = ContentEngine.Units(r);
++                    if (val("--content-list") != null) { File.WriteAllLines(val("--content-list"), names.OrderBy(g => g)); return 0; }
 +                    var en = new ContentEngine(r) { Game = game, Dev = dev, Source = val("--source") ?? "", NoSql = has("--no-sql"), SqlServer = val("--sql") };
 +                    if (val("--database") != null) en.Database = val("--database");
 +                    if (val("--global-db") != null) en.GlobalDb = val("--global-db");
@@ -2630,7 +3959,6 @@ index f7d37bc..45be40a 100644
 +                    if (has("--content-undo")) { en.Undo(); return 0; }
 +                    var u = val("--content-install");
 +                    if (u == null) return 2;
-+                    var names = groups.Select(g => g.Key).ToList();
 +                    en.Install(u == "all" ? names : u == "own" ? names.Where(x => x.StartsWith("own_")).ToList() : u.Split(',').ToList());
 +                    return 0;
 +                }
@@ -2641,7 +3969,7 @@ index f7d37bc..45be40a 100644
              // only one ServerInstall at a time: two runs would fight over SQL setup and the databases
              bool first;
              single = new System.Threading.Mutex(true, @"Global\RunesOfMagicDev.ServerInstall", out first);
-@@ -95,6 +144,7 @@ namespace ServerInstall
+@@ -95,6 +142,7 @@ namespace ServerInstall
                  {
                      Root = root,
                      Package = package,
@@ -2649,6 +3977,15 @@ index f7d37bc..45be40a 100644
                      DevRoot = val("--dev-root") ?? @"C:\" + Engine.DevFolder,
                      ProjectName = val("--name") ?? Engine.DefaultName,
                      Account = val("--account") ?? "",
+@@ -103,6 +151,8 @@ namespace ServerInstall
+                     AllowNetwork = val("--network") != null,
+                     NetworkIp = val("--network") ?? "",
+                     Shortcuts = !has("--no-shortcuts"),
++                    Content = !has("--no-content"),
++                    ContentSource = val("--source") ?? "",
+                     InstallSsms = has("--ssms"),
+                     BakDir = val("--backups") ?? "",
+                     SqlInstance = val("--instance") == "new" ? "*new" : (val("--instance") ?? ""),
 @@ -151,7 +201,7 @@ namespace ServerInstall
                  if (settings == null) resume = false;
                  else { T.German = settings.German; settings.Root = settings.Root ?? root; }
@@ -2659,7 +3996,7 @@ index f7d37bc..45be40a 100644
              return 0;
          }
 diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs b/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
-index e325981..5acf092 100644
+index e325981..e14d36c 100644
 --- a/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
 +++ b/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
 @@ -1,4 +1,4 @@
@@ -2668,7 +4005,7 @@ index e325981..5acf092 100644
  using System.Globalization;
  
  namespace ServerInstall
-@@ -31,6 +31,123 @@ namespace ServerInstall
+@@ -31,6 +31,124 @@ namespace ServerInstall
              ["btn.devfolder"]    = new[] { "Open source code folder", "Quellcode-Ordner öffnen" },
              ["btn.reboot"]       = new[] { "Restart now", "Jetzt neu starten" },
  
@@ -2718,8 +4055,9 @@ index e325981..5acf092 100644
 +            ["c.g.skills"] = new[] { "Skills and effects", "Skills und Effekte" },
 +            ["c.g.upd"] = new[] { "Bring existing content up to date", "Vorhandenes auf den neuesten Stand bringen" },
 +            ["c.g.gfx"] = new[] { "Graphics, sound and windows", "Grafik, Ton und Fenster" },
-+            ["c.own_client"] = new[] { "Real HP in the tooltip, macro window fix (new Client.exe)", "Echte HP im Tooltip, Makro-Fenster repariert (neue Client.exe)" },
-+            ["c.own_fights"] = new[] { "Boss fights of the Sun Temple, improved BossForge", "Bosskämpfe im Sonnentempel, verbessertes BossForge" },
++            ["c.own_client"] = new[] { "New Client.exe: World Editor with size and handles, real HP in the tooltip, macro window fix", "Neue Client.exe: World Editor mit Größe und Griffen, echte HP im Tooltip, Makro-Fenster repariert" },
++            ["c.own_zones"] = new[] { "Server entries for existing dungeons (163–180, 196–199)", "Server-Einträge für vorhandene Dungeons (163–180, 196–199)" },
++            ["c.own_fights"] = new[] { "Scripts of the new zones: quests, portals, boss fights (work in progress), improved BossForge, new Zone.exe", "Skripte der neuen Zonen: Quests, Portale, Bosskämpfe (noch in Arbeit), verbessertes BossForge, neue Zone.exe" },
 +            ["c.g.fill"] = new[] { "Filled zones: people, monsters, quest scripts", "Gefüllte Zonen: Figuren, Monster, Quest-Skripte" },
 +            ["c.fill"] = new[] { "{0}  ·  Zone {1}: {2} figures", "{0}  ·  Zone {1}: {2} Figuren" },
 +            ["c.own_gm"] = new[] { "GM skill: 20 percent damage per hit", "GM-Skill: 20 Prozent Schaden pro Treffer" },
@@ -2792,3 +4130,15 @@ index e325981..5acf092 100644
              // welcome
              ["w.title"]          = new[] { "Set up your game server", "Richte deinen Spielserver ein" },
              ["w.sub"]            = new[] { "This assistant installs and configures everything the server needs. You only enter a game account; the rest runs automatically.",
+@@ -133,6 +251,11 @@ namespace ServerInstall
+             ["st.sql"]           = new[] { "SQL Server", "SQL Server" },
+             ["st.db"]            = new[] { "Game databases", "Spieldatenbanken" },
+             ["st.config"]        = new[] { "Server configuration", "Server-Konfiguration" },
++            ["st.content"]       = new[] { "Update 1.1: new zones and content", "Update 1.1: neue Zonen und Inhalte" },
++            ["st.content.ok"]    = new[] { "{0} zones, {1} characters placed", "{0} Zonen, {1} Figuren platziert" },
++            ["st.content.bad"]   = new[] { "Not installed: {0} The game works without it. Start ServerInstall again later and choose \"Choose content …\".", "Nicht installiert: {0} Das Spiel läuft auch so. Starte ServerInstall später noch einmal und nimm „Inhalte auswählen …“." },
++            ["s.content"]        = new[] { "Update 1.1: new zones, quests, characters, items (about 1 GB)", "Update 1.1: neue Zonen, Quests, Figuren, Items (etwa 1 GB)" },
++            ["s.contenthint"]    = new[] { "Read from the official patch server; it belongs to its publisher, use it only for your private server.", "Vom offiziellen Patch-Server gelesen; gehört dem Publisher, nur für deinen privaten Server nutzen." },
+             ["st.account"]       = new[] { "Game account", "Spiel-Account" },
+             ["st.service"]       = new[] { "Server controller service", "Server-Controller-Dienst" },
+             ["st.finish"]        = new[] { "Firewall and shortcuts", "Firewall und Verknüpfungen" },

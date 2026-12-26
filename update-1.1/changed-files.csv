@@ -45,15 +45,15 @@ changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/Build.ps1,2155,2306
 added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/ImageHost/Build-ImageHost.cmd,,738
 added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/ImageHost/imagehost.c,,3190
 changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt,1699,1910
-added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/ContentEngine.cs,,66316
-added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/ContentForm.cs,,22951
-changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs,80158,83891
-changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs,45583,46685
+added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/ContentEngine.cs,,68558
+added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/ContentForm.cs,,23168
+changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs,80158,84032
+changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs,45583,46962
 added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Official.cs,,16263
 added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Online.cs,,3428
-changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs,9530,13204
-added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Recipe.cs,,11296
-changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs,23828,37351
+changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs,9530,12891
+added,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Recipe.cs,,11401
+changed,RunesOfMagicDev/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs,23828,38667
 changed,Runewaker/RA Server Controller/RAServerController.xml,91145,107863
 changed,Runewaker/Resource/Client.exe,8975872,8998912
 changed,Runewaker/Resource/cliluascript/00023.lua,1431,1428
@@ -147,7 +147,7 @@ changed,Runewaker/Resource/data/zoneobject.db,7049928,7049928
 changed,Runewaker/Resource/fdb/other.fdb,572229,484745522
 changed,Runewaker/Resource/interface/addons/WorldEditor/BossForgeInfo.lua,2036505,2036505
 changed,Runewaker/Resource/interface/addons/WorldEditor/BossForgeNames.lua,1449658,1449658
-changed,Runewaker/Resource/interface/addons/WorldEditor/WorldEditor.lua,83690,85035
+changed,Runewaker/Resource/interface/addons/WorldEditor/WorldEditor.lua,83690,88047
 changed,Runewaker/Resource/interface/addons/WorldEditor/WorldEditor.xml,5038,5093
 changed,Runewaker/Resource/interface/login/loginscreens/eneu/loading_world01.dds,786560,2796344
 changed,Runewaker/Resource/interface/login/loginscreens/eneu/loading_world02.dds,786560,2796344
@@ -2180,3 +2180,8 @@ added,Runewaker/Server/Zone_362.ini,,150
 added,Runewaker/Server/Zone_37.ini,,68
 added,Runewaker/Server/Zone_38.ini,,70
 changed,Runewaker/ServerBG/Zone.exe,5259776,5261312
+changed,Runewaker/Resource/interface/addons/WorldEditor/BossForge.lua,128736,128772
+changed,Runewaker/Resource/interface/addons/WorldEditor/BossForgeGuide.lua,84287,84317
+changed,Runewaker/Resource/interface/addons/WorldEditor/BossForgeWizard.lua,26206,26212
+changed,Runewaker/Resource/interface/addons/WorldEditor/WorldEditor.toc,48,68
+added,Runewaker/Resource/interface/addons/WorldEditor/WorldEditorLang.lua,,43961

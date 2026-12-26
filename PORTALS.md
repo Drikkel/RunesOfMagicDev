@@ -17,13 +17,13 @@ A portal has two parts:
 | **The object** | The glowing door you see. Alone it does nothing | Placed with the World Editor, saved in the database `ROM_GlobalDB`, table `NPCData` |
 | **The script** | Notices a player at the door and sends them to a zone and position | A text file in `C:\Runewaker\Resource\luascript` |
 
-They are connected by **one name**: the object has the field "Skript (AutoPlot)", and that field contains the name of a function in your script.
+They are connected by **one name**: the object has the field "Script (AutoPlot)", and that field contains the name of a function in your script.
 
 ## Before you start
 
 - You need a character with GM rights ([GM rights](DOCUMENTATION.md#110-gm-rights)).
 - **Both zones must be running** in the server monitor: the one with the portal and the destination.
-- The World Editor panel is in German. This guide gives the German button names with a translation.
+- The World Editor uses the language of your client: German, or English for every other language. This guide uses the English names.
 
 You enter all lines that start with `/` in the chat, or paste them into a macro.
 
@@ -124,7 +124,7 @@ You should arrive at your spot, on the ground, looking the right way. If not, co
 ## Step 4: place the portal
 
 1. Go to the place for the portal and open the World Editor with `/we`.
-2. Tab **Erstellen** (create): type the ID of a portal and press **Suchen** (search). Select the result.
+2. Tab **Create**: type the ID of a portal and press **Search**. Select the result.
 
    | ID | Look |
    |---|---|
@@ -132,17 +132,17 @@ You should arrive at your spot, on the ground, looking the right way. If not, co
    | `106144` | Guild door style, used in Korris and Varanas |
 
    These objects have no real name in the list, so search for the number.
-3. Tick **Dauerhaft speichern** (save permanently) and press **Vor mir erstellen** (create in front of me).
-4. Click the portal. In the tab **Objekt**, set position, rotation and size (**Größe %**). The middle of the portal is its zero point: raise it with **Hoch** (up) about **40 to 45 units** above the ground, or it is half buried.
+3. Tick **Save permanently** and press **Create in front of me**.
+4. Click the portal. In the tab **Object**, set position, rotation and size (**Size %**). The middle of the portal is its zero point: raise it with **Up** about **40 to 45 units** above the ground, or it is half buried.
 5. Tab **Details**:
-   - **Skript (AutoPlot):** the first name from your script, here `MyPortal_Enoch`. Without brackets, without `_Use`.
-   - **Sichtbar** (visible): **on**
-   - **Schwerkraft** (gravity): **off**, otherwise the portal drops to the ground
-   - **Drehen gesperrt** (rotation locked): **on**
-   - **Angreifbar** (can be attacked) and **Bewegt sich** (moves): **off**
-6. Check that **Dauerhaft speichern** at the bottom is ticked and press **Speichern** (save).
+   - **Script (AutoPlot):** the first name from your script, here `MyPortal_Enoch`. Without brackets, without `_Use`.
+   - **Visible:** on
+   - **Gravity:** off, otherwise the portal drops to the ground
+   - **Lock rotation:** on
+   - **Attackable** and **Moves:** off
+6. Check that **Save permanently** at the bottom is ticked and press **Save**.
 
-<p align="center"><img src="docs/world-editor-size.png" alt="World Editor panel, object tab" width="60%"><br><sub>Tab "Objekt" with position, movement, rotation and size</sub></p>
+<p align="center"><img src="docs/world-editor-size.png" alt="World Editor panel, object tab" width="60%"><br><sub>Tab "Object" with position, movement, rotation and size (picture from a German client)</sub></p>
 
 ## Step 5: restart the zone and walk in
 
@@ -247,7 +247,7 @@ end
 
 Sometimes you are teleported although you see nothing: the object exists, but its switch "visible" is off.
 
-**With the World Editor:** `/we` → tab **Objekt** → list **In der Nähe** (nearby). If the door is listed there, select it, tick **Sichtbar** in the tab **Details** and save.
+**With the World Editor:** `/we` → tab **Object** → list **Nearby**. If the door is listed there, select it, tick **Visible** in the tab **Details** and save.
 
 **With the database**, if the World Editor does not list it. First look at the doors of the zone, here zone 34:
 
@@ -289,12 +289,12 @@ This list was made from the database. Not every door was tried in the game.
 | What you see | Reason and solution |
 |---|---|
 | "Zone is Not Open!", or you stay where you are | The destination zone is not running. Start it in the monitor |
-| Walking into the portal does nothing | The name in **Skript (AutoPlot)** is not exactly the first function. Or the zone was not restarted after saving |
+| Walking into the portal does nothing | The name in **Script (AutoPlot)** is not exactly the first function. Or the zone was not restarted after saving |
 | `pcall` does nothing either | The script has an error or was not loaded. Run `/gm ? ReloadPlot` in this zone again and look at the message. A missing `end` or bracket is the usual reason |
 | You are sent back immediately | The arrival spot is too close to the other portal. Move it at least 100 units away |
 | You fall through the ground or arrive in the air | Wrong Y. Read the position again while standing on the ground |
 | You look at a wall after arriving | Change the direction (0 to 359 degrees). Turn your character and read the position again |
-| The portal is half in the ground | Raise it 40 to 45 units and switch **Schwerkraft** off |
-| The portal disappears after a restart | **Dauerhaft speichern** was not ticked when you saved |
+| The portal is half in the ground | Raise it 40 to 45 units and switch **Gravity** off |
+| The portal disappears after a restart | **Save permanently** was not ticked when you saved |
 | It works in the hard version only | The object is missing in the normal and easy zone. Place it in each of them |
 | "Command Error" in the chat | Server commands need the start `/gm ?` with spaces: `/gm ? ReloadPlot` |

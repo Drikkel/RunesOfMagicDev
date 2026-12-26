@@ -10,10 +10,21 @@
 > - **Portals are often missing.** They are easy to add: see the [portal guide](PORTALS.md).
 > - Most of this was only checked with offline tests, not in the game.
 
-> [!NOTE]
-> **There is no v1.1 download yet.** The installer in the release is still v1.0. The source changes are in this repository under [`update-1.1`](update-1.1). Models, maps, sounds and database tables of the official game are not in the repository.
+## ⬇ Get it
 
-**Contents:** [Login scene creator](#-login-scene-creator) · [World Editor](#-world-editor-size-and-new-handles) · [Zones](#-new-and-filled-zones-work-in-progress) · [Other changes](#-other-changes) · [Version diff](#-version-diff-v10--now) · [Apply the source changes](#-apply-the-source-changes) · [Known problems](#-known-problems)
+**[Download `ServerInstall.exe` v1.1](../../releases/latest)**. It is the only file you need.
+
+| You have | Do this |
+|---|---|
+| **Nothing installed** | Start `ServerInstall.exe`, enter an account and click **Install**. It loads the game, sets up the server and installs update 1.1 by itself |
+| **Version 1.0** | Stop the servers, close the game and the editors. Start the new `ServerInstall.exe`, click **Choose content …** on the first page, then **Next** and **Install**. Everything is ticked already. Afterwards restart the controller service (or the PC) and start the servers |
+
+- **You can choose:** single zones, quests, items, skills or only our own additions. What an entry needs is added by itself.
+- **You can go back:** a backup is made first. **Choose content … → Undo last change** restores the files and the database rows.
+- **Your own changes stay:** rows, texts and files you changed yourself are left as they are, and the installer tells you which ones.
+- New zones, models and texts are read from the official patch server while installing (up to about 1 GB), or from your own installed official game. They belong to their publisher; use them only for your private server.
+
+**Contents:** [Get it](#-get-it) · [Login scene creator](#-login-scene-creator) · [World Editor](#-world-editor-size-and-new-handles) · [Zones](#-new-and-filled-zones-work-in-progress) · [Other changes](#-other-changes) · [Version diff](#-version-diff-v10--now) · [Build it yourself](#-build-it-yourself) · [Known problems](#-known-problems)
 
 ---
 
@@ -36,7 +47,7 @@ New since v1.0:
 - **New handles** for move, rotate and size, the same system as in the Creator Søul map editor. Three buttons below the object switch between them. Hold **Ctrl** for fixed steps.
 
 <p align="center"><img src="docs/world-editor-handles.png" alt="The three handles: move, rotate, size" width="85%"><br><sub>Move, rotate and size (test render)</sub></p>
-<p align="center"><img src="docs/world-editor-size.png" alt="World Editor panel with the new size row" width="60%"><br><sub>The new row "Größe %" in the object tab</sub></p>
+<p align="center"><img src="docs/world-editor-size.png" alt="World Editor panel with the new size row" width="60%"><br><sub>The new size row in the object tab (German client; in English it is called "Size %")</sub></p>
 
 ## 🗺 New and filled zones (work in progress)
 
@@ -71,7 +82,8 @@ The number of placed NPCs, monsters and objects per zone. **See the warning at t
 | **Shops** | Shop tables for zones 35 to 38 |
 | **Sealbreaker** | The class now uses other database IDs, because the official game took the old ones. Key items: 640001–640120 → 645001–645120 |
 | **Client data** | Game data brought up to the official build 6152 (own changes kept) |
-| **Installer** | In preparation: choose which zones, quests, NPCs and items to install. Not released yet |
+| **World Editor language** | The World Editor follows the client language: German client → German, every other language → English |
+| **Installer** | Installs update 1.1 by itself. You can choose which zones, quests, NPCs and items you want, and undo it |
 
 ---
 
@@ -87,7 +99,7 @@ Compared file by file with the published v1.0 package (113,922 entries, by check
 | `Resource/music` | 2 | – | Music |
 | `Resource/wdb` | 13 | – | Maps |
 | `Resource/data` | – | 61 | Game data tables and texts |
-| `Resource/interface` | – | 47 | Interface |
+| `Resource/interface` | 1 | 51 | Interface |
 | `Resource/luascript` | 36 | 5 | Server Lua |
 | `Resource/cliluascript` | 23 | 4 | Client Lua |
 | `Resource/fdb` | – | 1 | Packed archives |
@@ -99,14 +111,25 @@ Compared file by file with the published v1.0 package (113,922 entries, by check
 | `SourceCodeVS2019/Client` | 1 | 9 | Client source |
 | `SourceCodeVS2019/Server` | – | 3 | Server source |
 | `SourceCodeVS2019/Tools` | 29 | 13 | Tools source |
-| **Total** | **2034** | **147** | |
+| **Total** | **2035** | **151** | |
 
-**Source code** ([`source.patch`](update-1.1/source.patch), 34 files, +1,546 / −189 lines):
+**Source code** ([`source.patch`](update-1.1/source.patch), 38 files, +1,913 / −505 lines):
 
 ```diff
+  Resource/interface/addons/WorldEditor/BossForge.lua
++ 5 lines
+- 5 lines
+  Resource/interface/addons/WorldEditor/BossForgeGuide.lua
++ 3 lines
+- 3 lines
+  Resource/interface/addons/WorldEditor/BossForgeWizard.lua
++ 1 lines
+- 1 lines
   Resource/interface/addons/WorldEditor/WorldEditor.lua
-+ 43 lines
-- 14 lines
++ 342 lines
+- 305 lines
+  Resource/interface/addons/WorldEditor/WorldEditor.toc
++ 1 lines
   Resource/interface/addons/WorldEditor/WorldEditor.xml
 + 1 lines
   Resource/interface/worldxml/gametooltip.lua
@@ -179,25 +202,29 @@ Compared file by file with the published v1.0 package (113,922 entries, by check
 + 2 lines
 - 2 lines
   SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
-+ 7 lines
++ 14 lines
+- 7 lines
   SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
-+ 32 lines
++ 66 lines
+- 2 lines
   SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
-+ 24 lines
-- 1 lines
++ 35 lines
+- 8 lines
   SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
 + 53 lines
 - 3 lines
   SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
-+ 118 lines
++ 124 lines
 - 1 lines
 ```
 
-New files are in [`update-1.1/new-files`](update-1.1/new-files): the World Editor handles, 36 server Lua scripts (zones, quests, boss fights), the zone filling tools and the new installer parts.
+New files are in [`update-1.1/new-files`](update-1.1/new-files): the World Editor handles and its English texts, 36 server Lua scripts (zones, quests, boss fights), the zone filling tools and the new installer parts.
 
-## 🧩 Apply the source changes
+## 🧩 Build it yourself
 
-You need the v1.0 developer folder and [Git](https://git-scm.com). **Make a backup of both folders first.** The patch contains client, server, editor, interface and Lua changes, with paths starting at `SourceCodeVS2019\` and `Resource\`.
+The installer already brings the finished programs **and** the changed source code into `C:\RunesOfMagicDev`. You only need this section if you want to build everything yourself or merge the changes into your own version.
+
+You need the v1.0 developer folder and [Git](https://git-scm.com). **Make a backup of both folders first.**
 
 ```bat
 rem Source code
@@ -209,14 +236,13 @@ cd /d C:\Runewaker
 git -c core.autocrlf=false apply --include="Resource/*" C:\path\to\update-1.1\source.patch
 ```
 
-Then copy `new-files\SourceCodeVS2019` into `C:\RunesOfMagicDev` and build the client, the zone server and Creator Søul as described in the [documentation](DOCUMENTATION.md).
-
-> [!IMPORTANT]
-> **Leave the scripts in `new-files\Resource\luascript` out for now**, or use them only as a reference. They belong to NPCs, placements and database entries that will come with the v1.1 installer. The same goes for the changes to `02248.lua` and `02679.lua`: with v1.0 data, the new IDs do not exist. To skip them, add `--exclude="Resource/luascript/02*"` to the second command.
+Then copy `new-files\SourceCodeVS2019` into `C:\RunesOfMagicDev` and `new-files\Resource` into `C:\Runewaker`, and build the client, the zone server and Creator Søul as described in the [documentation](DOCUMENTATION.md). The zones, NPCs and quests themselves come from the installer: without them, the scripts for the new zones have nothing to work with.
 
 ## ⚠ Known problems
 
 - Placements and boss fights: see the warning at the top.
+- The update was tested on a copy of version 1.0: tables, files and all placed objects match the development server, and undo restores the old state. A complete new installation with update 1.1 on an empty PC was not tested yet.
+- The World Editor in English was checked with a test program, not yet in the game. Some messages in the chat are still German.
 - The new World Editor handles are built and tested offline, but not yet confirmed in the game.
 - Zone 227 may not be reachable on foot. Zone 229 can only be crossed in one direction.
 - Zones 179 and 180 are empty.

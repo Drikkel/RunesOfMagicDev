@@ -18,7 +18,7 @@
 ---
 
 > [!NOTE]
-> **🆕 [Update 1.1](UPDATE.md) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect, portals are often missing ([how to add them](PORTALS.md)) and boss fights have to be finished by hand. The download is still v1.0.
+> **🆕 [Update 1.1](UPDATE.md) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect, portals are often missing ([how to add them](PORTALS.md)) and boss fights have to be finished by hand. **[Get version 1.1](UPDATE.md#-get-it)**.
 
 ## ✦ What this is
 
@@ -43,9 +43,9 @@ I am uploading it so that this work does not end on my PC. Use it, learn from it
 
 ## ⚡ Install in three steps
 
-> **1.** Open the [**latest release**](../../releases/latest) and download **every file** under *Assets* into **one empty folder**.
+> **1.** Download [**`ServerInstall.exe`**](../../releases/latest) from the latest release. It is the only file you need; it loads the game (about 21 GB) by itself.
 >
-> **2.** Start **`ServerInstall.exe`** and confirm the administrator prompt.
+> **2.** Start it and confirm the administrator prompt.
 >
 > **3.** Enter a game account name and password, then click **Install**.
 
@@ -56,7 +56,8 @@ flowchart LR
     C --> D["💾 Restore<br/>8 databases"]
     D --> E["⚙️ Server config<br/>passwords · paths"]
     E --> F["👤 GM account"]
-    F --> G["🛡️ Controller<br/>service"]
+    F --> U["🆕 Update 1.1<br/>zones · quests · NPCs"]
+    U --> G["🛡️ Controller<br/>service"]
     G --> H["🎮 Shortcuts<br/>ready to play"]
 ```
 
@@ -88,6 +89,8 @@ flowchart LR
 <details>
 <summary><b>Good to know about the installer</b></summary>
 
+- **Version 1.0 is already installed?** Start the new exe and click **Choose content …**, see [Update 1.1](UPDATE.md#-get-it).
+- **Update 1.1 is one tick on the settings page** (on by default). If it cannot be installed, for example without a connection to the patch server, the game still works and you can add it later.
 - Every download part is checked (size and SHA-256) **before** anything is unpacked. If a part is broken, the installer names the file to download again.
 - The database passwords are random and are written to `C:\Runewaker\Server\ServerInstall-Passwords.txt`. Keep that file private.
 - If a step fails, fix the cause and click **Try again**. Finished steps are detected and skipped.
@@ -988,13 +991,13 @@ Three tools set up and run the server cluster: **ServerInstall** installs everyt
 
 One exe that installs the game, the developer folder and a complete, working server. You start it, confirm the administrator prompt, enter a game account and wait. It does by itself what the manual setup guide describes step by step.
 
-**Where:** download package (`ServerInstall.exe`, `Game.manifest`, `Game.001`, `Game.002`, …). After the install a copy is at `C:\Runewaker\ServerInstall.exe`. Source: `C:\RunesOfMagicDev\SourceCodeVS2019\Tools\ServerInstall` (C#, .NET Framework 4.8, build with `Build.ps1`).
+**Where:** [latest release](../../releases/latest) (`ServerInstall.exe`; it loads the game parts `Game.001`, `Game.002`, … from [release v1.0](../../releases/tag/v1.0) by itself). After the install a copy is at `C:\Runewaker\ServerInstall.exe`. Source: `C:\RunesOfMagicDev\SourceCodeVS2019\Tools\ServerInstall` (C#, .NET Framework 4.8, build with `Build.ps1`).
 
 #### Install and start
 
-1. Put `ServerInstall.exe`, `Game.manifest` and all `Game.0xx` volumes in one folder.
+1. Download `ServerInstall.exe`. If you want to install without loading the game again, put `Game.manifest` and all `Game.0xx` files of [release v1.0](../../releases/tag/v1.0) next to it.
 2. Start `ServerInstall.exe` and confirm the administrator prompt.
-3. Choose the install folder (default `C:\Runewaker`). You need about 37 GB free: about 25 GB for the game and about 11 GB for the developer folder `C:\RunesOfMagicDev`. The page shows the space needed on each drive.
+3. Choose the install folder (default `C:\Runewaker`). You need about 37 GB free, plus about 22 GB for the download and 4 GB for update 1.1: about 25 GB for the game and about 11 GB for the developer folder `C:\RunesOfMagicDev`. The page shows the space needed on each drive.
 4. Fill in the settings page and click through. The download folder is not needed afterwards.
 
 Started from inside an existing game folder (`C:\Runewaker\ServerInstall.exe`), it skips unpacking and begins with "Check system".
@@ -1018,6 +1021,7 @@ Started from inside an existing game folder (`C:\Runewaker\ServerInstall.exe`), 
 | Game databases | Restores all 8 databases | Runs `SQL\scripts\Setup-Extended-Databases.sql` (embedded in the exe). Asks whether to replace or keep existing databases |
 | Server configuration | Makes the servers able to log in | Writes the encoded password, paths and project name into `Server\Global.ini` and `ServerBG\Global.ini`, then tests the login with the ODBC driver "SQL Server", as the servers do |
 | Game account | Creates your login | Creates the account (or sets a new password) and sets GM level 13 |
+| Update 1.1 | Adds the new zones, quests, characters, items and our changes | On by default. Reads the official content from the patch server, makes a backup and writes files and database in one go. "Choose content …" on the first page does the same for single parts, with undo |
 | Controller service | Installs the RA Server Controller | Installs the service, or re-installs it if it points to another folder, and starts it. Rewrites the server paths in `RAServerController.xml` and `.ini` to the chosen folder |
 | SSMS (optional) | Installs SQL Server Management Studio 22 | Only if ticked (1–2 GB download). A failure is only a warning |
 | Firewall and shortcuts | Opens ports, adds icons | Optional firewall rule for the client ports; desktop shortcuts "*Project name* Server Monitor" and "*Project name*" (client) |
@@ -1031,6 +1035,7 @@ Started from inside an existing game folder (`C:\Runewaker\ServerInstall.exe`), 
 | Account name / password | Your game login. 3–30 letters, digits or `_`; password 4–30 characters |
 | Server type | **Development:** `GMCommand = 1`, every player gets full GM rights. **Public server:** `GMCommand = 0`, only your account is GM |
 | Allow other players | Writes the address into `ServerListIP_Outside`, `SwitchIP_Outside`, `ProxyIP_Outside` and opens the client ports in the firewall |
+| Update 1.1 | On by default: new zones, quests, characters and items (about 1 GB) |
 | SQL Server Management Studio | Off by default. Not needed for game data (Object Søul edits it) |
 | Advanced | SQL instance or "install SQL Server 2019 Express", SQL admin login, backup folder, what to do with existing databases |
 
@@ -1040,7 +1045,7 @@ Started from inside an existing game folder (`C:\Runewaker\ServerInstall.exe`), 
 
 1. **Normal install:** start the exe from the package folder → choose the folder → enter project name and account → "Development" → wait → open the "Server Monitor" shortcut and start the servers (see the monitor below).
 2. **Unattended install:**
-   `ServerInstall.exe --unattended --account NAME --password PW [--name "PROJECT"] [--public] [--network IP] [--no-shortcuts] [--ssms] [--replace-databases|--keep-databases] [--instance NAME|new] [--sql-user U --sql-password P] [--backups DIR] [--lang en|de]`
+   `ServerInstall.exe --unattended --account NAME --password PW [--name "PROJECT"] [--public] [--network IP] [--no-shortcuts] [--no-content] [--source OFFICIAL_GAME_FOLDER] [--ssms] [--replace-databases|--keep-databases] [--instance NAME|new] [--sql-user U --sql-password P] [--backups DIR] [--lang en|de]`
    In package mode add `--root DIR` (game folder), `--dev-root DIR` (developer folder; keep the default `C:\RunesOfMagicDev`, the projects expect it) and `--package DIR`. A small progress window closes 5 s after the end; `--quiet` shows no window. Exit codes: 0 done, 1 failed, 2 bad arguments, 3010 restart needed. Without `--replace-databases`, existing databases are kept.
 3. **Test a package without installing:**
    `ServerInstall.exe --test-unpack TARGET --package DIR [--game-source C:\Runewaker] [--dev-source C:\RunesOfMagicDev]` checks the volumes, unpacks into `TARGET\Runewaker` and `TARGET\RunesOfMagicDev` and compares every file byte for byte. It installs nothing, refuses a TARGET that already holds these folders and writes `TARGET\PackageTest.log`. Private files in the package (password files, logs, caches, `*.pdb`) make it fail.
@@ -1226,7 +1231,7 @@ GM rights needed. The server command `bossforge` needs GameMaster. The step test
 
 ### 🌍 World Editor
 
-The GM panel ("3.0.1 ALTGOLD GM") for placing and editing world objects, waypoints, markers, map weather, smoke flight and smoke travel routes. The panel text is German.
+The GM panel ("3.0.1 ALTGOLD GM") for placing and editing world objects, waypoints, markers, map weather, smoke flight and smoke travel routes. The panel uses the language of the client: German, or English for every other language.
 
 **Where:** `/we` or `/worldeditor`. Files: `Resource\interface\addons\WorldEditor\WorldEditor.lua`.
 
@@ -1242,21 +1247,21 @@ GM rights needed; the panel sends GM commands to the zone server. Recording smok
 
 | Tab | What it does | How it works |
 |---|---|---|
-| Objekt | Select, move, rotate, **scale**, place; undo, revert, duplicate | Edits the selected world object live. New in [update 1.1](UPDATE.md#-world-editor-size-and-new-handles): size from 5 % to 2000 % and handles for move, rotate and size |
+| Object | Select, move, rotate, **scale**, place; undo, revert, duplicate | Edits the selected world object live. New in [update 1.1](UPDATE.md#-world-editor-size-and-new-handles): size from 5 % to 2000 % and handles for move, rotate and size |
 | Details | Object details | "Boss fight …" opens BossForge |
-| Wegpunkte | Waypoints | Plan a route, edit order and behaviour per point; "Route speichern" sends the whole route |
-| Erstellen | Create objects | Spawns new objects |
-| Marker | Markers | Places markers |
-| Wetter | Map weather | Same as `/gm ? weather`; applies to all players of the instance |
-| Rauchflug | Smoke flight settings | Same as `/gm ? apparition`; per map instance |
-| Reisen | Smoke travel routes | Record a flight between a start and a destination NPC |
+| Waypoints | Waypoints | Plan a route, edit order and behaviour per point; "Save route" sends the whole route |
+| Create | Create objects | Spawns new objects |
+| Markers | Markers | Places markers |
+| Weather | Map weather | Same as `/gm ? weather`; applies to all players of the instance |
+| Smoke flight | Smoke flight settings | Same as `/gm ? apparition`; per map instance |
+| Travel | Smoke travel routes | Record a flight between a start and a destination NPC |
 
 #### Step by step
 
-1. **Move an object:** target it → `/we` → tab Objekt → move or rotate → undo if needed.
-2. **Change the weather:** tab Wetter → choose mode and strength. Not kept after a zone server restart.
+1. **Move an object:** target it → `/we` → tab Object → move or rotate → undo if needed.
+2. **Change the weather:** tab Weather → choose mode and strength. Not kept after a zone server restart.
 3. **Add a portal:** the complete way from an empty spot to a portal that brings you to the right place is in the **[portal guide](PORTALS.md)**.
-4. **Record a travel route:** tab Reisen → choose the start NPC (or "Start-NPC hier") → record and fly → stop → assign the destination NPC → save. Rules: max 128 routes per zone; first waypoint within 100 units of the start NPC; destination on the ground; not in instances or parallel zones (ID > 1000).
+4. **Record a travel route:** tab Travel → choose the start NPC (or "Start NPC here") → record and fly → stop → assign the destination NPC → save. Rules: max 128 routes per zone; first waypoint within 100 units of the start NPC; destination on the ground; not in instances or parallel zones (ID > 1000).
 
 #### Files it writes, Tips and troubleshooting
 
