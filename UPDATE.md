@@ -1,0 +1,223 @@
+# Update 1.1 (work in progress)
+
+**State: 26 December 2026.** This page lists everything that changed since [release v1.0](../../releases/tag/v1.0) and shows the exact version diff.
+
+> [!WARNING]
+> **The new zones, NPCs, quests and boss fights are work in progress.**
+> - **Placements are not perfect.** The official data has only one position per NPC type. All other positions were filled in by scripts, so some monsters and NPCs stand in the wrong place, too close together or too far apart.
+> - **Boss fights have to be finished by hand.** The official server scripts are not available. The fights here are a first version: order, timers, HP limits and positions are guesses. Use [BossForge](DOCUMENTATION.md#247-bossforge-in-game-boss-fight-creator) to rework them.
+> - **Quests:** texts, items and rewards are the official ones, but the server side of the scripts was rewritten. Not every quest has been played through.
+> - Most of this was only checked with offline tests, not in the game.
+
+> [!NOTE]
+> **There is no v1.1 download yet.** The installer in the release is still v1.0. The source changes are in this repository under [`update-1.1`](update-1.1). Models, maps, sounds and database tables of the official game are not in the repository.
+
+**Contents:** [Login scene creator](#-login-scene-creator) · [World Editor](#-world-editor-size-and-new-handles) · [Zones](#-new-and-filled-zones-work-in-progress) · [Other changes](#-other-changes) · [Version diff](#-version-diff-v10--now) · [Apply the source changes](#-apply-the-source-changes) · [Known problems](#-known-problems)
+
+---
+
+## 🎬 Login scene creator
+
+Creator Søul has a tool for the animation you see at login: a camera flight over any game map that ends at your character. It was already part of v1.0, but it was never properly described. The full guide is on the [front page](README.md#-login-scene-creator-animated-camera-flight).
+
+<p align="center"><img src="docs/login-scene-flight.gif" alt="Login camera flight made in Creator Søul: from a fallen golem up to a fortress gate and to the sitting character" width="448"><br><sub>The complete flight with 19 keyframes, 11 seconds</sub></p>
+
+New since v1.0:
+- **Fixed:** the example character is now visible in the world view. Before, it was only drawn in edit mode.
+- **Fixed:** maps with resource names in the old Chinese code page can be opened again (for example Korris, zone 35). They stopped with "Invalid UTF-8".
+- The whole window is now translated into English and Turkish.
+- `CreatorStudio40.exe --login-showcase` saves every frame of the current flight as a picture (12 per second).
+- `UnpackResources.py` unpacks models and textures from the `.fdb` archives, because Creator Søul reads loose files only.
+
+## 🌍 World Editor: size and new handles
+
+- **Object size:** every placed object can now be scaled from 5 % to 2000 %, for example portals. The size is saved with the object and needs no database change.
+- **New handles** for move, rotate and size, the same system as in the Creator Søul map editor. Three buttons below the object switch between them. Hold **Ctrl** for fixed steps.
+
+<p align="center"><img src="docs/world-editor-handles.png" alt="The three handles: move, rotate, size" width="85%"><br><sub>Move, rotate and size (test render)</sub></p>
+<p align="center"><img src="docs/world-editor-size.png" alt="World Editor panel with the new size row" width="60%"><br><sub>The new row "Größe %" in the object tab</sub></p>
+
+## 🗺 New and filled zones (work in progress)
+
+The number of placed NPCs, monsters and objects per zone. **See the warning at the top: placements and fights are not final.**
+
+| Zones | Name | Placed objects | State |
+|---|---|---|---|
+| 35 | Korris | 586 | Monsters, quest NPCs, quests, shops |
+| 36 | Enoch | 725 | Monsters, quest NPCs, quests, shops |
+| 37 | Vortis | 491 | Monsters, quest NPCs, quests, shops |
+| 38 | Chassizz | 556 | Monsters, quest NPCs, quests, shops |
+| 257 | Entity Chamber (world boss of zone 38) | 2 | First version of the fight |
+| 181 / 182 / 183 | Ice Blade Plateau (hard / normal / easy) | 164 each | Bosses need work by hand |
+| 184 / 185 / 186 | Sun Temple (hard / normal / easy) | 151 / 148 / 148 | Bosses need work by hand. The hard version was played in the game, its fights were fixed afterwards |
+| 187 / 188 / 189 | Tomb of Souls (hard / normal / easy) | 81 each | Bosses need work by hand |
+| 221–229 | Mirror Worlds III, IV and V | 18–87 | Entrance through an own portal in Varanas; 227 may not be reachable on foot |
+| 254 / 255 / 256 | New Pantheon | 125 each | Bosses need work by hand |
+
+**Existing zones that can now be started.** They had content but no server configuration, so the monitor showed an error: 163–165 Crypt of Eternity, 166–168 Veiled Crypt of Kashaylan, 169–171 Bone Peak, 172–174 Madro Troll Nest, 175–177 Raven Heart, 178 Vale of Rites, 196–199. Zones 179 and 180 (Vale of Rites normal and easy) also start, but they are still empty.
+
+**Portals:** visible portals and doors into the new instances in zones 35 to 38.
+
+## 🔧 Other changes
+
+| Area | Change |
+|---|---|
+| **Zone server** | Instances opened in the first seconds after a server start stayed empty for good. Their monsters are now added as soon as the zone has finished loading |
+| **BossForge** | Danger zones never appeared, because server Lua ignores upper and lower case in names. They now show a warning circle first. Bosses no longer hang at an HP limit. Debuffs and fight items are removed at the end of a fight |
+| **Tooltip** | Shows the real HP of an enemy (current / maximum and percent). Addons can use the new Lua function `GetUnitRealHealth(unit)` |
+| **GM skill** | `/gm ? pcall gm20` switches an extra bar with a skill that takes 20 % of the maximum HP per hit, for testing fights |
+| **Quest window** | "Reward: one of the following" now has a readable colour |
+| **Shops** | Shop tables for zones 35 to 38 |
+| **Sealbreaker** | The class now uses other database IDs, because the official game took the old ones. Key items: 640001–640120 → 645001–645120 |
+| **Client data** | Game data brought up to the official build 6152 (own changes kept) |
+| **Installer** | In preparation: choose which zones, quests, NPCs and items to install. Not released yet |
+
+---
+
+## 📊 Version diff: v1.0 → now
+
+Compared file by file with the published v1.0 package (113,922 entries, by checksum). Log files, build output and personal settings are left out. The complete list: [`changed-files.csv`](update-1.1/changed-files.csv).
+
+| Folder | New | Changed | What it is |
+|---|---:|---:|---|
+| `Resource/model` | 891 | – | Models |
+| `Resource/motion` | 933 | – | Animations |
+| `Resource/sound` | 45 | – | Sounds |
+| `Resource/music` | 2 | – | Music |
+| `Resource/wdb` | 13 | – | Maps |
+| `Resource/data` | – | 61 | Game data tables and texts |
+| `Resource/interface` | – | 47 | Interface |
+| `Resource/luascript` | 36 | 5 | Server Lua |
+| `Resource/cliluascript` | 23 | 4 | Client Lua |
+| `Resource/fdb` | – | 1 | Packed archives |
+| `Resource/other` | 3 | – | Other game files |
+| `Resource/Client.exe` | – | 1 | Game client |
+| `Server` | 58 | 1 | Zone server and zone configurations |
+| `ServerBG` | – | 1 | Battleground zone server |
+| `RA Server Controller` | – | 1 | Server list |
+| `SourceCodeVS2019/Client` | 1 | 9 | Client source |
+| `SourceCodeVS2019/Server` | – | 3 | Server source |
+| `SourceCodeVS2019/Tools` | 29 | 13 | Tools source |
+| **Total** | **2034** | **147** | |
+
+**Source code** ([`source.patch`](update-1.1/source.patch), 34 files, +1,546 / −189 lines):
+
+```diff
+  Resource/interface/addons/WorldEditor/WorldEditor.lua
++ 43 lines
+- 14 lines
+  Resource/interface/addons/WorldEditor/WorldEditor.xml
++ 1 lines
+  Resource/interface/worldxml/gametooltip.lua
++ 25 lines
+- 4 lines
+  Resource/interface/worldxml/scriptborder.lua
++ 2 lines
+- 1 lines
+  Resource/luascript/02248.lua
++ 8 lines
+- 8 lines
+  Resource/luascript/02679.lua
++ 37 lines
+  Resource/luascript/BossForge_4.lua
++ 1 lines
+- 1 lines
+  Resource/luascript/BossForge_5.lua
++ 1 lines
+- 1 lines
+  Resource/luascript/BossForge_Runtime.lua
++ 158 lines
+- 13 lines
+  SourceCodeVS2019/Client/Ispania_English/Interface/GM/GM_ObjEdit.cpp
++ 3 lines
+- 3 lines
+  SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.cpp
++ 717 lines
+- 118 lines
+  SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.h
++ 44 lines
+- 6 lines
+  SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/CombatInfoLua.inl
++ 10 lines
+  SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/UnitFrame.cpp
++ 1 lines
+  SourceCodeVS2019/Client/Ispania_English/netwaker_member/net_move/NetCli_MoveChild.cpp
++ 7 lines
+  SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.cpp
++ 18 lines
+- 3 lines
+  SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.h
++ 4 lines
+  SourceCodeVS2019/Client/Ispania_English/sprite/rolesprite.cpp
++ 3 lines
+- 3 lines
+  SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnectChild.cpp
++ 4 lines
+- 3 lines
+  SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.cpp
++ 46 lines
+  SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.h
++ 3 lines
+  SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Application.hpp
++ 3 lines
+  SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/ApplicationWorld.cpp
++ 8 lines
+- 1 lines
+  SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LocalizationData.hpp
++ 27 lines
+  SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LoginSceneTool.cpp
++ 120 lines
+  SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Main.cpp
++ 2 lines
+  SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Renderer.cpp
++ 4 lines
+- 3 lines
+  SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/SelfTest.cpp
++ 10 lines
+  SourceCodeVS2019/Tools/ServerInstall/Build.ps1
++ 2 lines
+- 2 lines
+  SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
++ 7 lines
+  SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
++ 32 lines
+  SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
++ 24 lines
+- 1 lines
+  SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
++ 53 lines
+- 3 lines
+  SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
++ 118 lines
+- 1 lines
+```
+
+New files are in [`update-1.1/new-files`](update-1.1/new-files): the World Editor handles, 36 server Lua scripts (zones, quests, boss fights), the zone filling tools and the new installer parts.
+
+## 🧩 Apply the source changes
+
+You need the v1.0 developer folder and [Git](https://git-scm.com). **Make a backup of both folders first.** The patch contains client, server, editor, interface and Lua changes, with paths starting at `SourceCodeVS2019\` and `Resource\`.
+
+```bat
+rem Source code
+cd /d C:\RunesOfMagicDev
+git -c core.autocrlf=false apply --include="SourceCodeVS2019/*" C:\path\to\update-1.1\source.patch
+
+rem Lua and interface
+cd /d C:\Runewaker
+git -c core.autocrlf=false apply --include="Resource/*" C:\path\to\update-1.1\source.patch
+```
+
+Then copy `new-files\SourceCodeVS2019` into `C:\RunesOfMagicDev` and build the client, the zone server and Creator Søul as described in the [documentation](DOCUMENTATION.md).
+
+> [!IMPORTANT]
+> **Leave the scripts in `new-files\Resource\luascript` out for now**, or use them only as a reference. They belong to NPCs, placements and database entries that will come with the v1.1 installer. The same goes for the changes to `02248.lua` and `02679.lua`: with v1.0 data, the new IDs do not exist. To skip them, add `--exclude="Resource/luascript/02*"` to the second command.
+
+## ⚠ Known problems
+
+- Placements and boss fights: see the warning at the top.
+- The new World Editor handles are built and tested offline, but not yet confirmed in the game.
+- Zone 227 may not be reachable on foot. Zone 229 can only be crossed in one direction.
+- Zones 179 and 180 are empty.
+- Most quests in zones 35 to 38 only appear after earlier quests of the main story. That is how the official game works.
+- The tools in `Tools\DungeonFill` are working scripts with fixed folders, not finished programs.

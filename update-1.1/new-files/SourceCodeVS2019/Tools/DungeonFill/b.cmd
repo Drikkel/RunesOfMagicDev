@@ -1,0 +1,3 @@
+@call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat" x64 -vcvars_ver=14.29 >nul 2>nul
+cl /nologo /c /I..\..\LIBRARIES /I..\..\SDK /I..\..\SDK\DX9 /I..\..\SDK\FMOD /I..\..\SDK\LUA /I..\..\LIBRARIES\TOOLS\TOOLS /I. /I..\..\LIBRARIES\UNION /I..\..\LIBRARIES\TOOLS\TOOLS\LUA /I..\..\LIBRARIES\TOOLS\TOOLS\LUABIND /I..\..\SDK\NOESISGUI /W0 /O2 /D NDEBUG /D _CONSOLE /D _LIB /D _LOCAL_SERVER_ /D __MY_ERR_OUTPUT__ /D _NB_USE_OLD_ENGINE /D _WIN32_WINNT=0x0500 /D RU_USEDEFAULTALLOCATOR /D _VC80_UPGRADE=0x0710 /EHsc /MD /Fo"nav.obj" "nav.cpp" || exit /b 1
+link @"link.rsp"

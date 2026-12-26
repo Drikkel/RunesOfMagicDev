@@ -1103,7 +1103,7 @@ Limitations:
 
 | Tab | Purpose |
 |---|---|
-| Objekt | Select, move, rotate and place objects; undo, revert, duplicate |
+| Objekt | Select, move, rotate, scale and place objects; undo, revert, duplicate |
 | Details | Object details; "Boss fight …" opens BossForge |
 | Wegpunkte | Waypoints |
 | Erstellen | Create objects |
@@ -1111,6 +1111,13 @@ Limitations:
 | Wetter | Map weather for all players of the instance |
 | Rauchflug | Smoke flight settings per map instance |
 | Reisen | Smoke travel route recording |
+
+**Size and handles** (update 1.1, not in the v1.0 download):
+- "Größe %" scales the selected object from 5 % to 2000 %. The size is stored as the length of the up vector (`vX`, `vY`, `vZ`) in `NPCData`, so no table changes are needed.
+- The selected object shows handles for move, rotate and size. The three buttons below it switch between them. Hold Ctrl for fixed steps.
+- Source: `Client\Ispania_English\Interface\GM\WorldEditor.cpp` and `WorldEditorGizmo.h`.
+
+![Handles for move, rotate and size](docs/world-editor-handles.png)
 
 Extra commands:
 - `/webook` opens the panel.
@@ -1371,14 +1378,29 @@ A standalone editor that replaces the original Creator for maps, models, motions
 - **Area builder ("Bauen"):** paint an area and choose a style: forest, rocks, village, town (optional wall with towers and gates), camp or flora. **Neu würfeln** rerolls the last build. The rules come from a survey of 71,483 objects in all 12 game worlds, and only game models are used.
 - **Export:** `.cstudio`, DSF, new WDB, GLB, OBJ, PNG minimap.
 
-**Login scene editor** (World > Login-Szene des Spiels…):
-1. Choose the map.
-2. Add camera keyframes, each with flight time and distance.
-3. Place and turn the character.
-4. Optionally add a closing view on the character.
-5. Play the smooth camera flight. "Flugbahn begradigen" straightens old keyframes.
-6. Choose a pose: stand, sit, sleep, craft, dance, instruments, wave and others.
-7. Export writes `Resource\wdb\login\loginscene.ini`. "Eingebaute Szene" switches back to the built-in scene.
+**Login scene creator** (World > Game login scene…, German: World > Login-Szene des Spiels…):
+
+![Camera flight](docs/login-scene-flight.gif)
+
+The guide with pictures and all controls is in the [README](README.md#-login-scene-creator-animated-camera-flight). Technical details:
+- **Export** writes `Resource\wdb\login\loginscene.ini`. The client reads it at start. "Built-in scene" renames it to `loginscene.ini.off`.
+- **File format**, one entry per line:
+
+```ini
+wdb = wdb\login\login_ch6.wdb
+ease = 1
+spline = 1
+pose = sit
+; player = x y z yaw
+player = 73.557 1319.211 200.459 -80.600
+; camera = x y z pitch yaw roll zoom time
+camera = 11.367 1138.488 -1149.735 4.011 55.290 0.000 8.000 0.000
+camera = 129.267 1139.079 -1054.720 -2.292 57.583 0.000 8.000 0.500
+```
+
+- `x y z` of a camera line is the point it looks at, angles are in degrees, `zoom` is the distance to that point, and `time` is the number of seconds since the previous keyframe.
+- `spline = 1` flies one continuous curve; `ease` is used without it. An empty `pose` means standing.
+- Test: `--login-scene-test`. Pictures of the current flight: `--login-showcase` (update 1.1) writes them to `Dist\Reports\LoginShowcase`.
 
 **Model import:**
 - Ctrl+I or drag and drop.

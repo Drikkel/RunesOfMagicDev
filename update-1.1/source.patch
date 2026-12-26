@@ -1,0 +1,2794 @@
+diff --git a/Resource/interface/addons/WorldEditor/WorldEditor.lua b/Resource/interface/addons/WorldEditor/WorldEditor.lua
+index 51df70b..d7fa884 100644
+--- a/Resource/interface/addons/WorldEditor/WorldEditor.lua
++++ b/Resource/interface/addons/WorldEditor/WorldEditor.lua
+@@ -630,26 +630,35 @@ local function BuildObjectPage(root)
+ 			Button("WE_ObjRot" .. i, p, 64 + (i - 1) * 64, 222, 60, 22, text, "normal", function() WorldEditor_Rotate(t); end);
+ 		end
+ 	end
+-	Button("WE_ObjPlace", p, 0, 254, 218, 24, "Mit Maus platzieren", "normal", function() WorldEditor_BeginPlace(); end,
++	-- size of the placed object, saved with it; the lower edge of a portal stays where it is
++	Label("WE_ObjSizeLabel", p, 0, 255, 60, 16, "Größe %", C.muted, 12);
++	Edit("WE_ObjSize", p, 64, 250, 106, 24, function() WE_ApplyNumbers(); end, "Größe in Prozent, 5 bis 2000. 100 = normal. Enter übernimmt.");
++	local sizes = { -10, -1, 1, 10 };
++	for i = 1, 4 do
++		local t = sizes[i];
++		HoldButton("WE_ObjSize" .. i, p, 192 + (i - 1) * 64, 251, 60, 22, (t > 0 and "+" or "") .. t, function() WE_ChangeSize(t); end,
++			"Größe in Prozent ändern. Gedrückt halten wiederholt.");
++	end
++	Button("WE_ObjPlace", p, 0, 282, 218, 24, "Mit Maus platzieren", "normal", function() WorldEditor_BeginPlace(); end,
+ 		"Das Objekt folgt der Maus; Linksklick setzt es ab.");
+-	Button("WE_ObjGround", p, 224, 254, 218, 24, "Auf den Boden", "normal", function() WorldEditor_Ground(); end);
+-	Button("WE_ObjBring", p, 0, 282, 218, 24, "Zu mir holen", "normal", function() WorldEditor_BringToPlayer(); end,
++	Button("WE_ObjGround", p, 224, 282, 218, 24, "Auf den Boden", "normal", function() WorldEditor_Ground(); end);
++	Button("WE_ObjBring", p, 0, 310, 218, 24, "Zu mir holen", "normal", function() WorldEditor_BringToPlayer(); end,
+ 		"Setzt das Objekt an deine Position, mit deiner Blickrichtung.");
+-	Button("WE_ObjFace", p, 224, 282, 218, 24, "Zu mir drehen", "normal", function() WorldEditor_FacePlayer(); end);
+-	Check("WE_OptGround", p, 2, 316, "Am Boden halten", function(c) WorldEditor_SetOption("ground", Checked(c)); end,
++	Button("WE_ObjFace", p, 224, 310, 218, 24, "Zu mir drehen", "normal", function() WorldEditor_FacePlayer(); end);
++	Check("WE_OptGround", p, 2, 344, "Am Boden halten", function(c) WorldEditor_SetOption("ground", Checked(c)); end,
+ 		"Beim Verschieben bleibt das Objekt auf dem Boden.", 190);
+-	Check("WE_OptAlign", p, 226, 316, "An Hang ausrichten", function(c) WorldEditor_SetOption("align", Checked(c)); end,
++	Check("WE_OptAlign", p, 226, 344, "An Hang ausrichten", function(c) WorldEditor_SetOption("align", Checked(c)); end,
+ 		"Das Objekt neigt sich wie der Boden darunter.", 190);
+ 
+-	Section("WE_ObjNearSec", p, 0, 344, 446, "In der Nähe");
+-	local count = Label("WE_ObjNearCount", p, 246, 344, 200, 16, "", C.muted, 11);
++	Section("WE_ObjNearSec", p, 0, 372, 446, "In der Nähe");
++	local count = Label("WE_ObjNearCount", p, 246, 372, 200, 16, "", C.muted, 11);
+ 	pcall(function() count:SetJustifyHType("RIGHT"); end);
+-	Edit("WE_ObjFilter", p, 0, 368, 370, 24, nil, "Nach Name oder ID filtern.", function() WE.nearPage = 1; WE_RefreshNearby(); end);
+-	Button("WE_ObjNearPrev", p, 374, 368, 34, 24, "<", "normal", function() WE.nearPage = WE.nearPage - 1; WE_RefreshNearby(); end);
+-	Button("WE_ObjNearNext", p, 412, 368, 34, 24, ">", "normal", function() WE.nearPage = WE.nearPage + 1; WE_RefreshNearby(); end);
++	Edit("WE_ObjFilter", p, 0, 396, 370, 24, nil, "Nach Name oder ID filtern.", function() WE.nearPage = 1; WE_RefreshNearby(); end);
++	Button("WE_ObjNearPrev", p, 374, 396, 34, 24, "<", "normal", function() WE.nearPage = WE.nearPage - 1; WE_RefreshNearby(); end);
++	Button("WE_ObjNearNext", p, 412, 396, 34, 24, ">", "normal", function() WE.nearPage = WE.nearPage + 1; WE_RefreshNearby(); end);
+ 	for i = 1, 4 do
+ 		local index = i;
+-		Row("WE_ObjNear" .. i, p, 0, 396 + (i - 1) * 24, 446, function()
++		Row("WE_ObjNear" .. i, p, 0, 424 + (i - 1) * 24, 446, function()
+ 			local id = WE.nearRows[index];
+ 			if (id) then WorldEditor_Select(id); WE_Refresh(); WE_RefreshNearby(); end
+ 		end);
+@@ -1225,12 +1234,12 @@ function WE_Refresh()
+ 		Status(text, level);
+ 	end
+ 
+-	local id, orgID, name, template, x, y, z, dir, infoValid, saved, dirty, placing, saving, undoCount = WorldEditor_GetSelection();
++	local id, orgID, name, template, x, y, z, dir, infoValid, saved, dirty, placing, saving, undoCount, size = WorldEditor_GetSelection();
+ 	if (not id) then
+ 		if (WE.selected) then
+ 			WE.selected = nil;
+ 			WE.edited = {};
+-			for _, f in ipairs({ "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir" }) do ForceEdit(f, ""); end
++			for _, f in ipairs({ "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir", "WE_ObjSize" }) do ForceEdit(f, ""); end
+ 		end
+ 		WE_SelNameText:SetText(orgID and "Wird gespeichert ..." or "Nichts ausgewählt");
+ 		WE_SelBadgeText:SetText("");
+@@ -1261,6 +1270,7 @@ function WE_Refresh()
+ 	local values = { x, y, z, dir };
+ 	local fields = { "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir" };
+ 	for i = 1, 4 do SetEdit(fields[i], string.format("%.1f", values[i])); end
++	SetEdit("WE_ObjSize", string.format("%.0f", size or 100));
+ 
+ 	if (infoValid and WE.infoFor ~= id) then
+ 		WE.infoFor = id;
+@@ -1323,6 +1333,15 @@ function WE_UpdateTemplateName()
+ 	end
+ end
+ 
++function WE_ChangeSize(delta)
++	if (not WorldEditor_SetScale) then Status("Die Größe braucht den neuen Client.", 2); return; end
++	local size = select(15, WorldEditor_GetSelection());
++	if (not size) then return; end
++	WE.edited["WE_ObjSize"] = nil;
++	WorldEditor_SetScale(math.max(5, math.min(2000, math.floor(size + 0.5) + delta)));
++	WE_Refresh();
++end
++
+ function WE_ApplyNumbers()
+ 	local fields = { "WE_ObjX", "WE_ObjY", "WE_ObjZ", "WE_ObjDir" };
+ 	local v, any = {}, false;
+@@ -1336,8 +1355,18 @@ function WE_ApplyNumbers()
+ 			any = true;
+ 		end
+ 	end
++	local size = nil;
++	if (WE.edited["WE_ObjSize"]) then
++		size = ParseNumber(EditValue("WE_ObjSize"));
++		if (size == nil or size < 5 or size > 2000) then
++			Status("Größe bitte zwischen 5 und 2000 %.", 2);
++			return;
++		end
++	end
++	WE.edited["WE_ObjSize"] = nil;
+ 	for i = 1, 4 do WE.edited[fields[i]] = nil; end
+ 	if (any) then WorldEditor_SetPose(v[1], v[2], v[3], v[4]); end
++	if (size and WorldEditor_SetScale) then WorldEditor_SetScale(size); end
+ 	WE_Refresh();
+ end
+ 
+diff --git a/Resource/interface/addons/WorldEditor/WorldEditor.xml b/Resource/interface/addons/WorldEditor/WorldEditor.xml
+index c278d90..3043602 100644
+--- a/Resource/interface/addons/WorldEditor/WorldEditor.xml
++++ b/Resource/interface/addons/WorldEditor/WorldEditor.xml
+@@ -89,6 +89,7 @@
+ 			<Anchor point="BOTTOMRIGHT"/>
+ 		</Anchors>
+ 		<Scripts>
++			<OnMouseDown>WorldEditor_MouseDown();</OnMouseDown>
+ 			<OnClick>WorldEditor_WorldClick();</OnClick>
+ 			<OnDragStart>WorldEditor_DragStart();</OnDragStart>
+ 			<OnDragStop>WorldEditor_DragStop();</OnDragStop>
+diff --git a/Resource/interface/worldxml/gametooltip.lua b/Resource/interface/worldxml/gametooltip.lua
+index 337da03..13830fd 100644
+--- a/Resource/interface/worldxml/gametooltip.lua
++++ b/Resource/interface/worldxml/gametooltip.lua
+@@ -26,7 +26,15 @@ local function Tooltip_Crit(chance, rating)
+     return string.format("%.0f%%", chance);
+ end
+ 
+-local function Tooltip_CombatValues(unit)
++local function Tooltip_Health(unit)
++    local health, maxHealth = GetUnitRealHealth(unit);
++    if ( not health ) then return "-"; end
++    local percent = 0;
++    if ( health > 0 ) then percent = math.max(1, math.floor(health / maxHealth * 100)); end
++    return string.format("%s / %s  |cff918773(%d%%)|r", Tooltip_Number(health), Tooltip_Number(maxHealth), percent);
++end
++
++local function Tooltip_DefenseValues(unit)
+     if ( RequestUnitCombatInfo ) then RequestUnitCombatInfo(unit); end
+     if ( not GetUnitCombatInfo ) then return "unavailable", {"-", "-", "-", "-"}; end
+     local status, defense, magicDefense, mainCrit, offCrit, magicCrit,
+@@ -36,6 +44,13 @@ local function Tooltip_CombatValues(unit)
+         Tooltip_Crit(mainCrit, mainRating), Tooltip_Crit(magicCrit, magicRating)};
+ end
+ 
++local function Tooltip_CombatValues(unit)
++    local status, values = Tooltip_DefenseValues(unit);
++    -- Older clients do not provide the real health; they keep the four known rows.
++    if ( GetUnitRealHealth ) then table.insert(values, 1, Tooltip_Health(unit)); end
++    return status, values;
++end
++
+ local function Tooltip_CaptureLastRow(this)
+     for i = 60, 1, -1 do
+         local left = getglobal(this:GetName().."TextLeft"..i);
+@@ -75,11 +90,17 @@ function GameTooltip_AddCombatInfo(this, unit)
+     local de = GetLanguage() == "DE";
+     local labels = {"PDEF:", "MDEF:", de and "Phys. Crit %" or "Phys Crit %", de and "Mag. Crit %" or "Mag Crit %"};
+     local colors = {{0.88, 0.71, 0.40}, {0.25, 0.65, 0.78}, {0.88, 0.43, 0.23}, {0.67, 0.47, 0.78}};
++    local critRow = 3;
++    if ( GetUnitRealHealth ) then
++        table.insert(labels, 1, "HP:");
++        table.insert(colors, 1, {0.85, 0.27, 0.25});
++        critRow = 4;
++    end
+     this.combatUnit = unit;
+     this.combatStatus = status;
+     this.combatRows = {};
+-    for i = 1, 4 do
+-        if ( i == 1 or i == 3 ) then this:AddSeparator(); end
++    for i = 1, table.getn(labels) do
++        if ( i == 1 or i == critRow ) then this:AddSeparator(); end
+         local color = colors[i];
+         this:AddDoubleLine(labels[i], values[i], 0.61, 0.60, 0.58, color[1], color[2], color[3]);
+         table.insert(this.combatRows, Tooltip_CaptureLastRow(this));
+@@ -100,7 +121,7 @@ local function Tooltip_UpdateCombatInfo(this, elapsedTime)
+         this.combatElapsed = 0;
+         local status, values = Tooltip_CombatValues(this.combatUnit);
+         this.combatStatus = status;
+-        -- Update only our four right-hand cells. Native and addon rows are never rebuilt or erased.
++        -- Update only our own right-hand cells. Native and addon rows are never rebuilt or erased.
+         for i, row in ipairs(this.combatRows or {}) do row.right:SetText(values[i]); end
+         Tooltip_AlignCombatRows(this);
+     end
+diff --git a/Resource/interface/worldxml/scriptborder.lua b/Resource/interface/worldxml/scriptborder.lua
+index d49ce97..63f21a6 100644
+--- a/Resource/interface/worldxml/scriptborder.lua
++++ b/Resource/interface/worldxml/scriptborder.lua
+@@ -156,7 +156,8 @@ end
+ -------------------------------------------------------------------------------------------------
+ function OnClick_AcceptBorderQuest( button )
+ 	AcceptBorderQuest();
+-	button:GetParent():Hide();
++	--button:GetParent():Hide();
++	ToggleUIFrame(button:GetParent());
+ end
+ 
+ ----------------------------------------------------------------------------------
+diff --git a/Resource/luascript/02248.lua b/Resource/luascript/02248.lua
+index 68e4449..6aa14ef 100644
+--- a/Resource/luascript/02248.lua
++++ b/Resource/luascript/02248.lua
+@@ -1,15 +1,15 @@
+ ------------------------------------------------------------------------------
+--- Siegelbrecher (Klasse 12): Elite-Schluessel 640001-640120.
++-- Siegelbrecher (Klasse 12): Elite-Schluessel 645001-645120.
+ -- Je Kombination 10 Schluessel: Index 1-8 = Level 15-50, Index 9-10 = Level 60/70.
+ -- Erster Schluessel je Kombination: SB_EliteKeyBase[Hauptklasse][Zweitklasse]
+ SB_EliteKeyBase = {
+-	[12] = { [1]=640001, [3]=640021, [4]=640041, [5]=640061, [10]=640081, [9]=640101 },
+-	[1]  = { [12]=640011 },
+-	[3]  = { [12]=640031 },
+-	[4]  = { [12]=640051 },
+-	[5]  = { [12]=640071 },
+-	[10] = { [12]=640091 },
+-	[9]  = { [12]=640111 }
++	[12] = { [1]=645001, [3]=645021, [4]=645041, [5]=645061, [10]=645081, [9]=645101 },
++	[1]  = { [12]=645011 },
++	[3]  = { [12]=645031 },
++	[4]  = { [12]=645051 },
++	[5]  = { [12]=645071 },
++	[10] = { [12]=645091 },
++	[9]  = { [12]=645111 }
+ }
+ function SB_EliteKey(Main_Voc,Sub_Voc,Index)
+ 	local t = SB_EliteKeyBase[Main_Voc]
+diff --git a/Resource/luascript/02679.lua b/Resource/luascript/02679.lua
+index c2bf9e1..f32e25c 100644
+--- a/Resource/luascript/02679.lua
++++ b/Resource/luascript/02679.lua
+@@ -105,6 +105,43 @@ function Cl_Black_Itemshop_Table(StringID,ZoneID) ------------
+ 	Shop_Table[34]["Dungeon_Weapon"] = 600576						---�ƥ��Z���ӤH
+ 	Shop_Table[34]["Formula2"] = 600577
+ 
++	-- zones 35-38: official shops of build 6152, matched by item level; the medicine shop of zone 34 is reused
++	Shop_Table[35] = {}
++	Shop_Table[35]["ExchangeStone"] = { 207004 , 14 , 22400 , 180 }
++	Shop_Table[35]["medicinal"] = 600572
++	Shop_Table[35]["Weapon"] = 600602
++	Shop_Table[35]["EquipAndArmor"] = 600603
++	Shop_Table[35]["Formula"] = 600605
++	Shop_Table[35]["Dungeon_Weapon"] = 600604
++	Shop_Table[35]["Formula2"] = 600606
++
++	Shop_Table[36] = {}
++	Shop_Table[36]["ExchangeStone"] = { 207004 , 14 , 22400 , 180 }
++	Shop_Table[36]["medicinal"] = 600572
++	Shop_Table[36]["Weapon"] = 600607
++	Shop_Table[36]["EquipAndArmor"] = 600608
++	Shop_Table[36]["Formula"] = 600610
++	Shop_Table[36]["Dungeon_Weapon"] = 600609
++	Shop_Table[36]["Formula2"] = 600611
++
++	Shop_Table[37] = {}
++	Shop_Table[37]["ExchangeStone"] = { 207004 , 14 , 22400 , 180 }
++	Shop_Table[37]["medicinal"] = 600572
++	Shop_Table[37]["Weapon"] = 600626
++	Shop_Table[37]["EquipAndArmor"] = 600627
++	Shop_Table[37]["Formula"] = 600629
++	Shop_Table[37]["Dungeon_Weapon"] = 600628
++	Shop_Table[37]["Formula2"] = 600630
++
++	Shop_Table[38] = {}
++	Shop_Table[38]["ExchangeStone"] = { 207004 , 14 , 22400 , 180 }
++	Shop_Table[38]["medicinal"] = 600572
++	Shop_Table[38]["Weapon"] = 600641
++	Shop_Table[38]["EquipAndArmor"] = 600642
++	Shop_Table[38]["Formula"] = 600644
++	Shop_Table[38]["Dungeon_Weapon"] = 600643
++	Shop_Table[38]["Formula2"] = 600645
++
+ 	return Shop_Table[ZoneID][StringID]
+ end
+ --------------------�H�U�����ѥ۰ӤH-------------------------------
+diff --git a/Resource/luascript/BossForge_4.lua b/Resource/luascript/BossForge_4.lua
+index 06469a9..0e076dd 100644
+--- a/Resource/luascript/BossForge_4.lua
++++ b/Resource/luascript/BossForge_4.lua
+@@ -1,5 +1,5 @@
+ -- BossForge fight 4: Hellwatcher Darius (aus Lua)
+--- Built in game with the world editor (BossForge blueprint). Boss NPC: Hellwatcher Darius (109991)
++-- Built in game with the world editor (BossForge blueprint). Boss NPC: Hellwatcher Darius (129991)
+ -- The NPC runs it with the AutoPlot BossForge_4; the runtime is BossForge_Runtime.lua.
+ BossForge_Defs = BossForge_Defs or {}
+ BossForge_Defs[4] = {
+diff --git a/Resource/luascript/BossForge_5.lua b/Resource/luascript/BossForge_5.lua
+index 4926508..b576664 100644
+--- a/Resource/luascript/BossForge_5.lua
++++ b/Resource/luascript/BossForge_5.lua
+@@ -1,5 +1,5 @@
+ -- BossForge fight 5: RuneForge Testwirtin (aus Lua)
+--- Built in game with the world editor (BossForge blueprint). Boss NPC: RuneForge Testwirtin (109993)
++-- Built in game with the world editor (BossForge blueprint). Boss NPC: RuneForge Testwirtin (129993)
+ -- The NPC runs it with the AutoPlot BossForge_5; the runtime is BossForge_Runtime.lua.
+ BossForge_Defs = BossForge_Defs or {}
+ BossForge_Defs[5] = {
+diff --git a/Resource/luascript/BossForge_Runtime.lua b/Resource/luascript/BossForge_Runtime.lua
+index 04784df..9b7ae0e 100644
+--- a/Resource/luascript/BossForge_Runtime.lua
++++ b/Resource/luascript/BossForge_Runtime.lua
+@@ -335,17 +335,20 @@ local function BF_Appear(st, why)
+ end
+ 
+ -- ---- hidden helpers (v2): invisible casters for ground zones (pattern of 02378 Isaac / 02671) ----
+-local BF_HELPER = 105651
+-local function BF_Helper(st, npc, x, y, z)
+-	local obj = CreateObj(npc or BF_HELPER, x, y, z, 0, 1)
+-	if not obj or obj == 0 then return nil end
++-- The server's Lua turns every name into lower case: two names that differ only in case are ONE name. The number was
++-- called like the function below, so CreateObj got the function and no danger zone ever appeared (found 2026-12-25).
++local BF_HELPER_ORG = 105651
++local BF_ZONE_ORG = 108322	-- official burning circle on the ground (radius about 75), used by 03091
++local function BF_Helper(st, npc, x, y, z, visible)
++	local obj = CreateObj(npc or BF_HELPER_ORG, x, y, z, 0, 1)
++	if not obj or obj <= 0 then return nil end
+ 	pcall(SetModeEx, obj, EM_SetModeType_ShowRoleHead, false)
+ 	pcall(SetModeEx, obj, EM_SetModeType_Move, false)
+ 	pcall(SetModeEx, obj, EM_SetModeType_Searchenemy, false)
+ 	pcall(SetModeEx, obj, EM_SetModeType_Fight, false)
+ 	pcall(SetModeEx, obj, EM_SetModeType_Strikback, false)
+ 	pcall(SetModeEx, obj, EM_SetModeType_Mark, false)
+-	pcall(SetModeEx, obj, EM_SetModeType_Show, false)
++	pcall(SetModeEx, obj, EM_SetModeType_Show, visible == true)
+ 	pcall(SetModeEx, obj, EM_SetModeType_HideName, true)
+ 	pcall(SetRoleCamp, obj, "Monster")
+ 	AddToPartition(obj, st.room)
+@@ -405,6 +408,12 @@ local function BF_Do(st, a)
+ 				local r = tonumber(a.r) or 80
+ 				local ang = (i - 1) * 2 * math.pi / count + DW_Rand(100) / 100
+ 				BF_Spawn(st, a.id, cx + math.cos(ang) * r, cy, cz + math.sin(ang) * r, cd, a.attack)
++				if a.still then	-- stands still and does not fight back (energy sphere ...)
++					local obj = st.adds[table.getn(st.adds)]
++					for _, m in ipairs({ EM_SetModeType_Move, EM_SetModeType_Strikback, EM_SetModeType_Searchenemy }) do
++						pcall(SetModeEx, obj, m, false)
++					end
++				end
+ 			end
+ 		end
+ 	elseif t == "say" then
+@@ -435,7 +444,7 @@ local function BF_Do(st, a)
+ 		else
+ 			-- attackable, but the HP stay where they are until the shield breaks
+ 			local hp = ReadRoleValue(boss, EM_RoleValue_HP) or 1
+-			st.shield = { mode = mode, spell = tonumber(a.id) or 0, stage = st.stage, text = a.text, hp = math.max(1, math.floor(hp)) }
++			st.shield = { mode = mode, spell = tonumber(a.id) or 0, stage = st.stage, text = a.text, hp = math.max(1, math.floor(hp)), bringT = st.t + 20 }
+ 			BF_ApplyLock(st)
+ 			local what = (mode == "spell") and ((st.shield.spell > 0) and ("hit by Spell " .. st.shield.spell) or "hit by a spell/skill")
+ 				or ((mode == "stage") and "next step" or "all adds dead")
+@@ -443,7 +452,7 @@ local function BF_Do(st, a)
+ 		end
+ 	elseif t == "motion" then
+ 		local m = a.name or ""
+-		PlayMotion(boss, _G[m] or m)
++		PlayMotion(boss, _G[string.lower(m)] or _G[m] or m)
+ 	elseif t == "killadds" then
+ 		for _, obj in ipairs(st.adds) do if CheckID(obj) == true then DelObj(obj) end end
+ 		st.adds = {}
+@@ -592,6 +601,7 @@ local function BF_Do(st, a)
+ 		-- for a.dur s (the spell should be an area spell around the caster, e.g. fire on the ground)
+ 		local every = math.max(1, tonumber(a.step) or 2)
+ 		local dur = math.max(1, tonumber(a.dur) or 10)
++		local warn = math.max(0, tonumber(a.warn) or 2)
+ 		local spots = {}
+ 		local where = a.where or "target"
+ 		if where == "flag" then
+@@ -612,9 +622,12 @@ local function BF_Do(st, a)
+ 		end
+ 		if table.getn(spots) == 0 then error("no place for the danger zone") end
+ 		for _, s in ipairs(spots) do
+-			local h = BF_Helper(st, (a.id2 and a.id2 > 0) and a.id2 or nil, s[1], s[2], s[3])
+-			if not h then error("Helper NPC " .. tostring(a.id2 or BF_HELPER) .. " could not be spawned") end
+-			table.insert(st.zones, { obj = h, spell = a.id, lv = a.lv or 0, every = every, nextT = st.t, endT = st.t + dur })
++			-- a visible circle shows where the zone is; it stays harmless for a.warn s, then hits every a.step s:
++			-- the spell plus (a.pct) % of the maximum HP of every player inside the radius a.r
++			local h = BF_Helper(st, (a.id2 and a.id2 > 0) and a.id2 or BF_ZONE_ORG, s[1], s[2], s[3], true)
++			if not h then error("Helper NPC " .. tostring(a.id2 or BF_HELPER_ORG) .. " could not be spawned") end
++			table.insert(st.zones, { obj = h, spell = a.id, lv = a.lv or 0, every = every, nextT = st.t + warn, endT = st.t + warn + dur,
++				pct = tonumber(a.pct) or 0, r = tonumber(a.r) or 75 })
+ 		end
+ 		BF_Tell(st, "info: " .. table.getn(spots) .. " danger zone(s) for " .. dur .. " s, Spell " .. tostring(a.id) .. " every " .. every .. " s")
+ 	elseif t == "clickobj" then
+@@ -879,7 +892,11 @@ BF_Gates = function(st, player)
+ 	local def = BossForge_Defs[st.id]
+ 	local ok, err = pcall(function()
+ 		for guard = 1, 30 do
+-			local pct = BF_Pct(st.boss)
++			-- The HP are a 32-bit float on the server: with many millions of HP the lock value is rounded and can end up a
++			-- few points ABOVE the threshold; the step then never fired and the boss hung at that HP (Darkfang 15 %,
++			-- 2026-12-25). So a small tolerance, and a hit that touched the lock counts as "reached" (st.lockHit).
++			local pct = BF_Pct(st.boss) - 0.05
++			if st.lockHit then pct = math.min(pct, st.lockHit) end
+ 			local hit = nil
+ 			for _, g in ipairs(BF_PendingGates(st)) do
+ 				if not g.wait and pct <= g.v and (hit == nil or g.v > hit.v) then
+@@ -902,7 +919,7 @@ BF_Gates = function(st, player)
+ 			end
+ 		end
+ 	end)
+-	st.inGate = false
++	st.inGate, st.lockHit = false, nil
+ 	if not ok then BF_Log("fight " .. st.id .. " gates: " .. tostring(err)) end
+ 	BF_ApplyLock(st)
+ end
+@@ -987,6 +1004,39 @@ local function BF_Start(st)
+ 	BF_Gates(st)	-- sets the first HP lock (and fires thresholds the boss is already below)
+ end
+ 
++-- def.cleanup = { buffs = {ids}, items = {ids} }: debuffs and fight items of every player seen in the fight go away when
++-- the fight ends (death / reset). def.buffLimit = { [buff id] = seconds }: a debuff without an own end is removed then.
++local function BF_Cleanup(st)
++	local def = BossForge_Defs[st.id]
++	st.limitT = {}
++	if not def or not def.cleanup then return end
++	for p, _ in pairs(st.seen or {}) do
++		if CheckID(p) == true then
++			for _, id in ipairs(def.cleanup.buffs or {}) do pcall(CancelBuff, p, id) end
++			for _, id in ipairs(def.cleanup.items or {}) do
++				pcall(function() local n = CountBodyItem(p, id) or 0; if n > 0 then DelBodyItem(p, id, n) end end)
++			end
++		end
++	end
++end
++local function BF_BuffLimits(st, def)
++	if not def.buffLimit then return end
++	st.limitT = st.limitT or {}
++	for p, _ in pairs(st.seen or {}) do
++		if CheckID(p) == true then
++			for id, sec in pairs(def.buffLimit) do
++				local key = p .. "_" .. id
++				if CheckBuff(p, id) == true then
++					st.limitT[key] = st.limitT[key] or st.t
++					if st.t - st.limitT[key] >= sec then CancelBuff(p, id); st.limitT[key] = nil end
++				else
++					st.limitT[key] = nil
++				end
++			end
++		end
++	end
++end
++
+ local function BF_Reset(st)
+ 	local def = BossForge_Defs[st.id]
+ 	st.fighting = false
+@@ -997,6 +1047,7 @@ local function BF_Reset(st)
+ 	BF_ApplyLock(st)	-- not fighting: lock 0
+ 	BF_Tell(st, "info: fight reset (nobody in the fight any more)")
+ 	BF_FireAll(st, "reset")
++	BF_Cleanup(st)
+ 	if def.despawnOnReset ~= false then
+ 		for _, obj in ipairs(st.adds) do if CheckID(obj) == true then DelObj(obj) end end
+ 		st.adds = {}
+@@ -1027,8 +1078,27 @@ local function BF_Tick(st)
+ 	if maxHP and maxHP > 0 then pct = ReadRoleValue(boss, EM_RoleValue_HP) * 100 / maxHP end
+ 	local players = BF_HatePlayers(boss)
+ 	BF_HookHits(st, def)
++	BF_BuffLimits(st, def)
+ 	-- phases and HP steps: exact thresholds (BF_Gates), also for HP that changed without a hit (heal, test ...)
+ 	BF_Gates(st)
++	-- safety: the boss stays within 1 % above a threshold for 8 s -> the step starts anyway; the log gets the exact values
++	if not st.shield and not st.vanish then
++		local pct, near = BF_Pct(boss), nil
++		for _, g in ipairs(BF_PendingGates(st)) do
++			if not g.wait and pct > g.v and pct <= g.v + 1 then near = g.v end
++		end
++		if near and near == st.nearV then
++			if st.t >= (st.nearT or 0) + 8 then
++				BF_Tell(st, "info: held at " .. near .. " % (HP " .. tostring(ReadRoleValue(boss, EM_RoleValue_HP)) .. " of " ..
++					tostring(ReadRoleValue(boss, EM_RoleValue_MaxHP)) .. ", lock " .. tostring(st.lock) .. ") - step started by the safety")
++				st.nearV, st.nearT = nil, nil
++				st.lockHit = near
++				BF_Gates(st)
++			end
++		else
++			st.nearV, st.nearT = near, st.t
++		end
++	end
+ 	-- vanish ends after its time / when all adds are dead
+ 	if st.vanish then
+ 		if (st.vanish.mode == "sec" and st.t >= st.vanish.untilT) or (st.vanish.mode == "adds" and BF_AliveAdds(st) == 0) then
+@@ -1047,7 +1117,18 @@ local function BF_Tick(st)
+ 			table.remove(st.zones, k)
+ 		elseif st.t >= z.nextT then
+ 			z.nextT = st.t + z.every
+-			local ok, err = pcall(SysCastSpellLV, z.obj, z.obj, z.spell, z.lv)
++			local ok, err = pcall(function()
++				if (tonumber(z.spell) or 0) > 0 then SysCastSpellLV(z.obj, z.obj, z.spell, z.lv) end
++				if (z.pct or 0) > 0 then
++					for _, p in ipairs(BF_HatePlayers(st.boss)) do
++						if GetDistance(z.obj, p) <= z.r then
++							local mx = ReadRoleValue(p, EM_RoleValue_MaxHP) or 0
++							local hp = ReadRoleValue(p, EM_RoleValue_HP) or 0
++							if hp > 0 then WriteRoleValue(p, EM_RoleValue_HP, math.max(1, math.floor(hp - mx * z.pct / 100))) end
++						end
++					end
++				end
++			end)
+ 			if not ok then BF_Log("zone spell " .. tostring(z.spell) .. ": " .. tostring(err)) end
+ 		end
+ 	end
+@@ -1097,6 +1178,24 @@ local function BF_Tick(st)
+ 		end
+ 	end
+ 	st.itemResync = nil
++	-- an add can appear inside a wall or out of sight, then the shield would never break: after 20 s (and every 15 s
++	-- from then on) the living adds that are not near a player are put next to one
++	if st.shield and st.shield.mode == "adds" and st.t >= (st.shield.bringT or 0) then
++		st.shield.bringT = st.t + 15
++		local moved = 0
++		for _, obj in ipairs(st.adds) do
++			local p = BF_Alive(obj) and BF_Random(BF_HatePlayers(boss)) or nil
++			if p and GetDistance(obj, p) > 40 then
++				local x, y, z, d = BF_Pos(p)
++				local ang = moved * 2
++				if pcall(SetPos, obj, x + math.cos(ang) * 20, y, z + math.sin(ang) * 20, d) then moved = moved + 1 end
++			end
++		end
++		if moved > 0 then
++			BF_Tell(st, "info: " .. moved .. " add(s) moved to the players")
++			pcall(ScriptMessage, boss, -1, 2, "The remaining enemies appear right next to you! (" .. moved .. ")", 0)
++		end
++	end
+ 	-- shield "until all adds dead"
+ 	if st.shield and st.shield.mode == "adds" and BF_AliveAdds(st) == 0 then BF_Unshield(st, "all adds dead") end
+ 	-- all adds dead (once there were adds)
+@@ -1213,6 +1312,7 @@ local function BF_Adopt(st)
+ 	local was = st.loadNo
+ 	for _, k in ipairs({ "vars", "off", "count", "last", "queue", "buffWas", "itemWas", "aliveWas", "marks", "zones", "gateTry",
+ 		"helpers", "touchObjs", "adds", "bossBuffs", "fired", "next", "seen", "poolCd" }) do
++		k = string.lower(k)	-- the server stores st.poolCd as "poolcd"
+ 		if type(st[k]) ~= "table" then st[k] = {} end
+ 	end
+ 	st.addsWas = st.addsWas or 0
+@@ -1508,6 +1608,7 @@ function BossForge_Dead()
+ 		st.deathRules = true	-- targets "everyone in the fight" = the players seen in the fight (the hate list is empty now)
+ 		BF_FireAll(st, "death")
+ 		st.deathRules = nil
++		BF_Cleanup(st)
+ 		if def and def.despawnOnDeath ~= false then
+ 			for _, obj in ipairs(st.adds) do if CheckID(obj) == true then DelObj(obj) end end
+ 			st.adds = {}
+@@ -1530,6 +1631,13 @@ function BossForge_Gate()
+ 		return true
+ 	end
+ 	if attacker == boss then attacker = nil end
++	-- the threshold this lock belongs to (not while a shield holds the boss)
++	if not st.shield and not st.vanish and not st.inGate then
++		local maxHP = ReadRoleValue(boss, EM_RoleValue_MaxHP) or 0
++		for _, g in ipairs(BF_PendingGates(st)) do
++			if not g.wait and maxHP > 0 and BF_LockAt(maxHP, g.v) == st.lock then st.lockHit = g.v end
++		end
++	end
+ 	local ok, err = pcall(BF_Gates, st, attacker)
+ 	if not ok then BF_Log("gate error: " .. tostring(err)) end
+ 	return true
+@@ -1557,3 +1665,40 @@ function BossForge_Touch()
+ 	end
+ end
+ bossforge_touch = BossForge_Touch
++
++-- ---- fights go on after ReloadPlot (2026-12-25) ----
++-- ReloadPlot ends every running script of the zone, also the fight loops: the bosses stayed as plain mobs until their
++-- next spawn. The server calls Initialize() after all files are loaded; there every known boss gets its loop back.
++-- (Not while this file loads: BeginPlot needs a running plot.) At the zone start the list is empty, nothing happens.
++function BossForge_Resume()
++	local list = {}
++	for boss, st in pairs(BossForge_State) do table.insert(list, { boss, st }) end
++	for _, e in ipairs(list) do
++		local boss, st = e[1], e[2]
++		if CheckID(boss) ~= true then
++			BossForge_State[boss] = nil
++		elseif type(st) == "table" and st.id and ReadRoleValue(boss, EM_RoleValue_IsDead) ~= 1 then
++			pcall(function()
++				BF_Adopt(st)
++				if st.vanish then BF_Appear(st, "script reload") end
++				if st.immuneUntil then SetModeEx(boss, EM_SetModeType_Fight, true) end
++				if st.scaled then SetModelScale(boss, 1) end
++				BF_ClearHelpers(st)
++				for _, obj in ipairs(st.adds) do if CheckID(obj) == true then DelObj(obj) end end
++				st.adds = {}
++			end)
++			BossForge_State[boss] = nil
++			local ok, ret = pcall(BeginPlot, boss, "BossForge_" .. st.id, 0)
++			BF_Log("fight " .. tostring(st.id) .. " boss " .. tostring(boss) .. ": loop restarted after the script reload (" ..
++				tostring(ok and ret) .. ")")
++		end
++	end
++end
++if Initialize and Initialize ~= BossForge_Init then BossForge_InitBefore = Initialize end
++function BossForge_Init()
++	if BossForge_InitBefore then BossForge_InitBefore() end
++	local ok, err = pcall(BossForge_Resume)
++	if not ok then BF_Log("resume error: " .. tostring(err)) end
++end
++Initialize = BossForge_Init
++initialize = BossForge_Init
+diff --git a/SourceCodeVS2019/Client/Ispania_English/Interface/GM/GM_ObjEdit.cpp b/SourceCodeVS2019/Client/Ispania_English/Interface/GM/GM_ObjEdit.cpp
+index e8268aa..9332431 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/Interface/GM/GM_ObjEdit.cpp
++++ b/SourceCodeVS2019/Client/Ispania_English/Interface/GM/GM_ObjEdit.cpp
+@@ -244,9 +244,9 @@ void CGM_ObjEdit::UpdateModifyNPCInfoFromInterface()
+ 
+ 	info->Dir = theta;//static_cast<INT32>(theta);
+ 
+-	info->vX = m_selectedSprite->GetOrientingAxis().m_x;
+-	info->vY = m_selectedSprite->GetOrientingAxis().m_y;
+-	info->vZ = m_selectedSprite->GetOrientingAxis().m_z;
++	info->vX = m_selectedSprite->GetOrientingAxis().m_x * m_selectedSprite->GetPlacementScale();
++	info->vY = m_selectedSprite->GetOrientingAxis().m_y * m_selectedSprite->GetPlacementScale();
++	info->vZ = m_selectedSprite->GetOrientingAxis().m_z * m_selectedSprite->GetPlacementScale();
+ 
+ 	info->OrgObjID = _wtol(m_UI_ObjID->GetText());
+ 	info->QuestID = _wtol(m_UI_QuestID->GetText());
+diff --git a/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.cpp b/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.cpp
+index 0b6fc4f..9cd06b4 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.cpp
++++ b/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.cpp
+@@ -7,6 +7,7 @@
+ #include "../WorldFrames/ChatEdit.h"
+ 
+ #include "WorldEditor.h"
++#include "WorldEditorGizmo.h"
+ #include "Weather/MapWeather.h"
+ 
+ #include <algorithm>
+@@ -102,6 +103,7 @@ int LuaWE_SetMode(lua_State* L)
+ 	return 0;
+ }
+ int LuaWE_WorldClick(lua_State* L)		{ g_pWorldEditor->WorldClick(); return 0; }
++int LuaWE_MouseDown(lua_State* L)		{ g_pWorldEditor->MouseDown(); return 0; }
+ int LuaWE_DragStart(lua_State* L)		{ g_pWorldEditor->DragStart(); return 0; }
+ int LuaWE_DragStop(lua_State* L)		{ g_pWorldEditor->DragStop(); return 0; }
+ int LuaWE_SelectTarget(lua_State* L)	{ lua_pushboolean(L, g_pWorldEditor->SelectTarget()); return 1; }
+@@ -113,6 +115,8 @@ int LuaWE_Nudge(lua_State* L)
+ 	return 0;
+ }
+ int LuaWE_Rotate(lua_State* L)			{ g_pWorldEditor->Rotate((float)luaL_checknumber(L, 1)); return 0; }
++// WorldEditor_SetScale(percent)
++int LuaWE_SetScale(lua_State* L)		{ g_pWorldEditor->SetScale((float)luaL_checknumber(L, 1)); return 0; }
+ int LuaWE_Ground(lua_State* L)			{ lua_pushboolean(L, g_pWorldEditor->DropToGround()); return 1; }
+ int LuaWE_BringToPlayer(lua_State* L)	{ g_pWorldEditor->BringToPlayer(); return 0; }
+ int LuaWE_FacePlayer(lua_State* L)		{ g_pWorldEditor->FacePlayer(); return 0; }
+@@ -149,7 +153,7 @@ int LuaWE_SetPose(lua_State* L)
+ }
+ 
+ // WorldEditor_GetSelection() -> nil, saving  |  gitemID, orgID, name, templateName, x, y, z, dir,
+-//   infoValid, saved, dirty, placing, saving, undoCount
++//   infoValid, saved, dirty, placing, saving, undoCount, sizePercent
+ int LuaWE_GetSelection(lua_State* L)
+ {
+ 	CRoleSprite* sprite = g_pWorldEditor->Sprite();
+@@ -178,7 +182,8 @@ int LuaWE_GetSelection(lua_State* L)
+ 	lua_pushboolean(L, g_pWorldEditor->Placing());
+ 	lua_pushboolean(L, g_pWorldEditor->Saving());
+ 	lua_pushnumber(L, g_pWorldEditor->UndoCount());
+-	return 14;
++	lua_pushnumber(L, g_pWorldEditor->ScalePercent());
++	return 15;
+ }
+ 
+ // WorldEditor_GetInfo() -> nil | orgID, name, autoPlot, className, questID, pid, mode
+@@ -633,9 +638,21 @@ CWorldEditor::CWorldEditor(CInterface* object)
+ 	  m_orgID(0),
+ 	  m_info(ruNEW ModifyNPCInfo),
+ 	  m_infoValid(false),
++	  m_gizmoMode(GizmoMove),
++	  m_hotHandle(-1),
++	  m_pressed(false),
++	  m_pressTime(0),
+ 	  m_dragging(false),
+-	  m_dragJustFinished(false),
++	  m_dragMoved(false),
++	  m_dragHandle(-1),
++	  m_dragX(0),
++	  m_dragY(0),
++	  m_dragAxisX(0.0f),
++	  m_dragAxisY(0.0f),
++	  m_dragHeight(0.0f),
++	  m_dragPointValid(false),
+ 	  m_placing(false),
++	  m_placeHeight(0.0f),
+ 	  m_snapGround(true),
+ 	  m_alignSurface(false),
+ 	  m_pendingTime(-1.0f),
+@@ -657,13 +674,11 @@ CWorldEditor::CWorldEditor(CInterface* object)
+ 	  m_statusSerial(0)
+ {
+ 	g_pWorldEditor = this;
+-	m_gizmo = ruNEW CRuGizmo_Mover();
+ }
+ 
+ CWorldEditor::~CWorldEditor()
+ {
+ 	ReleaseSprite();
+-	ruSAFE_RELEASE(m_gizmo);
+ 	delete m_info;
+ 	g_pWorldEditor = NULL;
+ }
+@@ -682,12 +697,14 @@ void CWorldEditor::RegisterFunc()
+ 		{"WorldEditor_Close", LuaWE_Close},
+ 		{"WorldEditor_SetMode", LuaWE_SetMode},
+ 		{"WorldEditor_WorldClick", LuaWE_WorldClick},
++		{"WorldEditor_MouseDown", LuaWE_MouseDown},
+ 		{"WorldEditor_DragStart", LuaWE_DragStart},
+ 		{"WorldEditor_DragStop", LuaWE_DragStop},
+ 		{"WorldEditor_SelectTarget", LuaWE_SelectTarget},
+ 		{"WorldEditor_Select", LuaWE_Select},
+ 		{"WorldEditor_Deselect", LuaWE_Deselect},
+ 		{"WorldEditor_SetPose", LuaWE_SetPose},
++		{"WorldEditor_SetScale", LuaWE_SetScale},
+ 		{"WorldEditor_Nudge", LuaWE_Nudge},
+ 		{"WorldEditor_Rotate", LuaWE_Rotate},
+ 		{"WorldEditor_Ground", LuaWE_Ground},
+@@ -800,7 +817,8 @@ void CWorldEditor::Close()
+ 	m_open = false;
+ 	m_placing = false;
+ 	m_dragging = false;
+-	m_gizmo->DetachFromParent();
++	m_pressed = false;
++	m_hotHandle = -1;
+ 	g_pRuneDev->FlagEditor_ClearAll();
+ 	SetWorldFrameExclude(true);
+ 	g_pRuneDev->SprEdit_End();
+@@ -829,8 +847,8 @@ void CWorldEditor::SetMode(Mode mode)
+ 		StopStamp();
+ 	if (mode == ModeMarkers && m_groups.empty())
+ 		ReloadMarkers();
++	m_dragging = false;
+ 	RebuildFlags();
+-	AttachGizmo();
+ }
+ 
+ bool CWorldEditor::IsHolding(int gitemID) const
+@@ -878,8 +896,7 @@ bool CWorldEditor::Select(int gitemID)
+ 	Net_GSrvConnect::GetNPCMoveInfo(gitemID);
+ 	RebuildFlags();
+ 
+-	AttachGizmo();
+-	Message("Ausgewaehlt. Ziehen am Pfeil verschiebt, Zahlen sind exakt.");
++	Message("Ausgewaehlt. An den Griffen ziehen; Knoepfe darunter: Bewegen, Drehen, Groesse. Strg = feste Schritte.");
+ 	return true;
+ }
+ 
+@@ -897,8 +914,6 @@ bool CWorldEditor::SelectTarget()
+ 
+ void CWorldEditor::ReleaseSprite()
+ {
+-	if (m_gizmo)
+-		m_gizmo->DetachFromParent();
+ 	if (m_sprite && IBaseSprite::CheckedSpriteIsLife(m_sprite))
+ 		g_pRuneDev->ForceDeleteSprite(m_sprite);
+ 	m_sprite = NULL;
+@@ -963,8 +978,10 @@ bool CWorldEditor::OnMoveInfo(int gitemID, std::vector<NPC_MoveBaseStruct>& list
+ CWorldEditor::Pose CWorldEditor::CurrentPose() const
+ {
+ 	Pose pose;
++	pose.scale = 1.0f;
+ 	if (m_sprite)
+ 	{
++		pose.scale = m_sprite->GetPlacementScale();
+ 		pose.position = m_sprite->GetPos();
+ 		pose.direction = m_sprite->GetDirection();
+ 		pose.axis = m_sprite->GetOrientingAxis();
+@@ -977,6 +994,14 @@ void CWorldEditor::SetSpritePose(const Pose& pose)
+ 	if (m_sprite == NULL)
+ 		return;
+ 	CRuVector3 position = pose.position;
++	m_sprite->SetPlacementScale(pose.scale);
++	if ((pose.axis - m_sprite->GetOrientingAxis()).Magnitude() > 0.001f)
++	{
++		// A tilt set here must not be overwritten by the slope of the ground.
++		m_sprite->SetRebaseDirection(true);
++		m_sprite->SetOrientToSurfaceNormal(false);
++		m_sprite->SetOrientMode(CRuFusion_Actor::ruORIENTMODE_UNCONSTRAINED);
++	}
+ 	m_sprite->SetPos(position);
+ 	m_sprite->SetDirection(pose.direction, true);
+ 	m_sprite->SetOrientingAxis(pose.axis, true);
+@@ -992,7 +1017,7 @@ bool CWorldEditor::Dirty() const
+ 	if (turn > 180.0f)
+ 		turn = 360.0f - turn;
+ 	return (now.position - m_original.position).Magnitude() > 0.01f || turn > 0.05f ||
+-		   (now.axis - m_original.axis).Magnitude() > 0.001f;
++		   (now.axis - m_original.axis).Magnitude() > 0.001f || fabsf(now.scale - m_original.scale) > 0.001f;
+ }
+ 
+ void CWorldEditor::PushUndo()
+@@ -1034,9 +1059,13 @@ void CWorldEditor::SetPose(const float* x, const float* y, const float* z, const
+ 	if (y) pose.position.m_y = *y;
+ 	if (z) pose.position.m_z = *z;
+ 	if (dirDeg) pose.direction = VectorFromDegrees(*dirDeg);
+-	SetSpritePose(pose);
+ 	if (m_snapGround && (x || z) && !y)
+-		DropToGround();
++	{
++		CRuVector3 normal;
++		if (FollowGround(pose.position, GroundHeight(m_sprite->GetPos()), &normal) && m_alignSurface)
++			pose.axis = normal;
++	}
++	SetSpritePose(pose);
+ }
+ 
+ void CWorldEditor::Nudge(float forward, float right, float up)
+@@ -1060,9 +1089,9 @@ void CWorldEditor::Nudge(float forward, float right, float up)
+ 	if (m_mode == ModeWaypoints && m_waypoint >= 0)
+ 	{
+ 		NPC_MoveBaseStruct* w = EditWaypoint(m_waypoint);
+-		CRuVector3 p(w->X + move.m_x, w->Y + move.m_y, w->Z + move.m_z), hit;
+-		if (m_snapGround && up == 0.0f && GroundBelow(p, hit, NULL))
+-			p = hit;
++		CRuVector3 p(w->X + move.m_x, w->Y + move.m_y, w->Z + move.m_z);
++		if (m_snapGround && up == 0.0f)
++			FollowGround(p, GroundHeight(CRuVector3(w->X, w->Y, w->Z)), NULL);
+ 		w->X = p.m_x; w->Y = p.m_y; w->Z = p.m_z;
+ 		RebuildFlags();
+ 		return;
+@@ -1070,9 +1099,9 @@ void CWorldEditor::Nudge(float forward, float right, float up)
+ 	if (m_mode == ModeMarkers && Marker(m_marker))
+ 	{
+ 		CliFlagPosInfo& f = m_groups[m_group].flags[m_marker];
+-		CRuVector3 p(f.X + move.m_x, f.Y + move.m_y, f.Z + move.m_z), hit;
+-		if (m_snapGround && up == 0.0f && GroundBelow(p, hit, NULL))
+-			p = hit;
++		CRuVector3 p(f.X + move.m_x, f.Y + move.m_y, f.Z + move.m_z);
++		if (m_snapGround && up == 0.0f)
++			FollowGround(p, GroundHeight(CRuVector3(f.X, f.Y, f.Z)), NULL);
+ 		f.X = p.m_x; f.Y = p.m_y; f.Z = p.m_z;
+ 		m_markersDirty = true;
+ 		RebuildFlags();
+@@ -1084,9 +1113,13 @@ void CWorldEditor::Nudge(float forward, float right, float up)
+ 	PushUndo();
+ 	Pose pose = CurrentPose();
+ 	pose.position = pose.position + move;
+-	SetSpritePose(pose);
+ 	if (m_snapGround && up == 0.0f)
+-		DropToGround();
++	{
++		CRuVector3 normal;
++		if (FollowGround(pose.position, GroundHeight(m_sprite->GetPos()), &normal) && m_alignSurface)
++			pose.axis = normal;
++	}
++	SetSpritePose(pose);
+ }
+ 
+ void CWorldEditor::Rotate(float degrees)
+@@ -1114,12 +1147,12 @@ void CWorldEditor::Rotate(float degrees)
+ 	SetSpritePose(pose);
+ }
+ 
+-bool CWorldEditor::GroundBelow(const CRuVector3& from, CRuVector3& hit, CRuVector3* normal)
++bool CWorldEditor::GroundBelow(const CRuVector3& from, CRuVector3& hit, CRuVector3* normal, float above)
+ {
+ 	CRuContainer_Collision* collision = IBaseSprite::GetCollisionContainer();
+ 	if (collision == NULL)
+ 		return false;
+-	CRuSegment3 segment(from + CRuVector3(0.0f, 40.0f, 0.0f), from - CRuVector3(0.0f, 400.0f, 0.0f));
++	CRuSegment3 segment(from + CRuVector3(0.0f, above, 0.0f), from - CRuVector3(0.0f, 400.0f, 0.0f));
+ 	CRuCollisionQuery_Segment_Nearest query;
+ 	CRuMatrix4x4 identity;
+ 	query.m_worldTransform = &identity;
+@@ -1135,7 +1168,7 @@ bool CWorldEditor::GroundBelow(const CRuVector3& from, CRuVector3& hit, CRuVecto
+ 	return true;
+ }
+ 
+-bool CWorldEditor::CursorGround(CRuVector3& hit)
++bool CWorldEditor::CursorGround(CRuVector3& hit, CRuVector3* normal)
+ {
+ 	CRuContainer_Collision* collision = IBaseSprite::GetCollisionContainer();
+ 	CRuCamera* camera = g_pRuneDev->GetCamera();
+@@ -1158,9 +1191,41 @@ bool CWorldEditor::CursorGround(CRuVector3& hit)
+ 	if (!query.m_positiveHit)
+ 		return false;
+ 	hit = query.m_collisionPoint;
++	if (normal)
++		*normal = query.m_collisionNormal;
+ 	return true;
+ }
+ 
++float CWorldEditor::ScalePercent() const
++{
++	return m_sprite ? m_sprite->GetPlacementScale() * 100.0f : 100.0f;
++}
++
++void CWorldEditor::SetScale(float percent)
++{
++	if (m_sprite == NULL)
++		return;
++	PushUndo();
++	Pose pose = CurrentPose();
++	ScalePose(pose, percent / 100.0f);
++	SetSpritePose(pose);
++}
++
++void CWorldEditor::ScalePose(Pose& pose, float scale)
++{
++	float before = pose.scale;
++	pose.scale = max(0.05f, min(20.0f, scale));
++
++	// Models with their centre as the origin (portals) stand above the ground: keep their lower edge in place.
++	CRuVector3 hit;
++	if (GroundBelow(pose.position, hit, NULL, 12.0f))
++	{
++		float height = pose.position.m_y - hit.m_y;
++		if (height > 0.5f && height < 60.0f * before)
++			pose.position.m_y = hit.m_y + height * pose.scale / before;
++	}
++}
++
+ bool CWorldEditor::DropToGround()
+ {
+ 	if (m_sprite == NULL)
+@@ -1212,6 +1277,7 @@ void CWorldEditor::BeginPlace()
+ 	if (m_sprite == NULL)
+ 		return;
+ 	PushUndo();
++	m_placeHeight = GroundHeight(m_sprite->GetPos());
+ 	m_placing = true;
+ 	Message("Platzieren: Maus bewegen, Linksklick setzt das Objekt ab.");
+ }
+@@ -1242,9 +1308,11 @@ bool CWorldEditor::Apply(bool save, const char* name, const int* orgID, const ch
+ 	info.Y = pose.position.m_y;
+ 	info.Z = pose.position.m_z;
+ 	info.Dir = DegreesFromVector(pose.direction);
+-	info.vX = pose.axis.m_x;
+-	info.vY = pose.axis.m_y;
+-	info.vZ = pose.axis.m_z;
++	if (pose.axis.Magnitude() > 0.0001f)
++		pose.axis.Normalize();
++	info.vX = pose.axis.m_x * pose.scale;
++	info.vY = pose.axis.m_y * pose.scale;
++	info.vZ = pose.axis.m_z * pose.scale;
+ 	if (name) info.Name = name;
+ 	if (orgID) info.OrgObjID = *orgID;
+ 	if (autoPlot) info.AutoPlot = autoPlot;
+@@ -1347,10 +1415,18 @@ bool CWorldEditor::Duplicate()
+ 
+ 	const char* autoPlot = m_info->AutoPlot.Size() ? m_info->AutoPlot.Begin() : "-";
+ 	const char* className = m_info->ClassName.Size() ? m_info->ClassName.Begin() : "-";
++	Pose pose = CurrentPose();
++	CRuVector3 up(m_info->vX, m_info->vY, m_info->vZ);
++	if (fabsf(pose.scale - 1.0f) > 0.001f || fabsf(up.Magnitude() - 1.0f) > 0.001f && up.Magnitude() > 0.0001f)
++	{
++		if (pose.axis.Magnitude() > 0.0001f)
++			pose.axis.Normalize();
++		up = pose.axis * pose.scale;
++	}
+ 	char command[512];
+-	sprintf_s(command, sizeof(command), "? CreateObj %d,\"%s\",%.2f,%.2f,%.2f,%.1f,1,\"%s\",\"%s\",%d,0x%x,%d",
++	sprintf_s(command, sizeof(command), "? CreateObj %d,\"%s\",%.2f,%.2f,%.2f,%.1f,1,\"%s\",\"%s\",%d,0x%x,%d,%.4f,%.4f,%.4f",
+ 			  m_info->OrgObjID, m_info->Name.Begin(), pos.m_x, pos.m_y, pos.m_z, DirectionDegrees(),
+-			  autoPlot, className, m_info->QuestID, m_info->Mode, m_info->PID);
++			  autoPlot, className, m_info->QuestID, m_info->Mode, m_info->PID, up.m_x, up.m_y, up.m_z);
+ 	SendGM(command);
+ 	Message("Kopie erstellt (rechts daneben).", 3);
+ 	return true;
+@@ -1836,7 +1912,6 @@ void CWorldEditor::SaveMarkers()
+ void CWorldEditor::RebuildFlags()
+ {
+ 	// The flags in the world show the route of the selection or the markers of the chosen group.
+-	m_gizmo->DetachFromParent();
+ 	g_pRuneDev->FlagEditor_ClearAll();
+ 	if (!m_open)
+ 		return;
+@@ -1851,7 +1926,6 @@ void CWorldEditor::RebuildFlags()
+ 		for (size_t i = 0; i < flags.size(); ++i)
+ 			g_pRuneDev->FlagEditor_CreateFlag(CRuVector3(flags[i].X, flags[i].Y, flags[i].Z), flags[i].Dir, flags[i].FlagID);
+ 	}
+-	AttachGizmo();
+ }
+ 
+ CRuEntity* CWorldEditor::SelectedFlagEntity()
+@@ -1906,97 +1980,636 @@ bool CWorldEditor::FlagAtCursor(int& index)
+ 	return true;
+ }
+ 
+-void CWorldEditor::AttachGizmo()
++void CWorldEditor::SetWorldFrameExclude(bool exclude)
+ {
+-    if(m_mode==ModeWeather){m_gizmo->DetachFromParent();return;}
+-	if (m_gizmo == NULL)
++	if (m_interface == NULL || m_interface->GetUiWorld() == NULL)
+ 		return;
+-	CRuEntity* parent = NULL;
+-	if (m_mode == ModeWaypoints || m_mode == ModeMarkers)
+-		parent = SelectedFlagEntity();
+-	else if (m_sprite)
+-		parent = m_sprite->GetRuEntity();
+-	if (parent == NULL)
+-	{
+-		m_gizmo->DetachFromParent();
++	CUiFrame* frame = static_cast<CUiFrame*>(m_interface->GetUiWorld()->FindObject(WorldFrameName));
++	if (frame == NULL)
+ 		return;
++	m_interface->GetUiWorld()->SetMouseExclude(exclude ? frame : NULL);
++}
++
++// ------------------------------------------------------------------------------------------------
++// The handles: the same system as in the map editor of CreatorStudio (Gizmo.cpp, ShellScene.cpp,
++// EditorInteraction.cpp). Handles 0..2 axes, 3 centre, 4..6 planes XY YZ ZX, 10..12 the three buttons
++// Move / Rotate / Size below them. They are found by their distance on the screen, never by the model.
++namespace
++{
++const int HandleCentre = 3, HandlePlane = 4, HandleButton = 10;
++const int RingSteps = 72;
++const DWORD InkHot = 0xFFFFE86E, InkText = 0xFFE6EBF0;
++const DWORD InkAxis[3] = {0xFFEC4850, 0xFF70D050, 0xFF428CF5};
++
++bool LeftButtonDown()
++{
++	int key = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON;
++	return (GetAsyncKeyState(key) & 0x8000) != 0;
++}
++
++bool SnapKeyDown()
++{
++	return (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
++}
++
++float SnapTo(float value, float step)
++{
++	return floorf(value / step + 0.5f) * step;
++}
++
++// Turns v around the unit vector axis; around +Y a positive angle raises the server's direction.
++CRuVector3 TurnAround(const CRuVector3& v, const CRuVector3& axis, float angle)
++{
++	float c = cosf(angle), s = sinf(angle);
++	return v * c + CrossProduct(axis, v) * s + axis * (DotProduct(axis, v) * (1.0f - c));
++}
++
++float SignedAngle(const CRuVector3& from, const CRuVector3& to, const CRuVector3& axis)
++{
++	return atan2f(DotProduct(CrossProduct(from, to), axis), DotProduct(from, to));
++}
++
++// The engine turns a model with a tilted up axis starting from -Z laid flat onto that axis.
++CRuVector3 TiltedReference(const CRuVector3& up)
++{
++	CRuVector3 reference = CRuVector3(0.0f, 0.0f, -1.0f) + up * up.m_z;
++	if (reference.Magnitude() < 0.01f)
++		reference = CRuVector3(1.0f, 0.0f, 0.0f) - up * up.m_x;
++	return reference.Normalize();
++}
++
++float SegmentDistance(float x, float y, const CGizmoCanvas::Point& a, const CGizmoCanvas::Point& b)
++{
++	float dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
++	if (length < 1.0f)
++		return 100000.0f;
++	float t = min(max(((x - a.x) * dx + (y - a.y) * dy) / length, 0.0f), 1.0f);
++	dx = x - a.x - t * dx;
++	dy = y - a.y - t * dy;
++	return sqrtf(dx * dx + dy * dy);
++}
++
++bool PlaneHit(const CRuRay3& ray, const CRuVector3& origin, const CRuVector3& normal, CRuVector3& hit)
++{
++	float facing = DotProduct(ray.Direction(), normal);
++	if (fabsf(facing) < 0.02f)
++		return false;
++	float t = DotProduct(origin - ray.Origin(), normal) / facing;
++	if (t <= 0.0f || t > MaxPickDistance)
++		return false;
++	hit = ray.Origin() + ray.Direction() * t;
++	return true;
++}
++} // namespace
++
++int CWorldEditor::GizmoMode() const
++{
++	bool flags = m_mode == ModeWaypoints || m_mode == ModeMarkers;
++	return flags && m_gizmoMode == GizmoScale ? GizmoMove : m_gizmoMode;
++}
++
++float CWorldEditor::GizmoUnit() const
++{
++	return max(1.0f, g_pRuneDev->GetScreenHeight() / 1080.0f);
++}
++
++bool CWorldEditor::ProjectPoint(const CRuVector3& point, float& x, float& y) const
++{
++	CRuCamera* camera = g_pRuneDev->GetCamera();
++	if (camera == NULL)
++		return false;
++	CRuVector3 right(1.0f, 0.0f, 0.0f), up(0.0f, 1.0f, 0.0f), forward(0.0f, 0.0f, 1.0f);
++	const CRuMatrix4x4& view = camera->GetInverseCameraTransform();
++	view.TransformVector(right);
++	view.TransformVector(up);
++	view.TransformVector(forward);
++	const CRuMatrix4x4& projection = camera->GetProjectionTransform();
++	CRuVector3 to = point - camera->GetCameraPosition();
++	float depth = DotProduct(to, forward);
++	if (depth < 0.5f)
++		return false;
++	x = (DotProduct(to, right) * projection._11 / depth + 1.0f) * 0.5f * g_pRuneDev->GetScreenWidth();
++	y = (1.0f - DotProduct(to, up) * projection._22 / depth) * 0.5f * g_pRuneDev->GetScreenHeight();
++	return true;
++}
++
++bool CWorldEditor::GetGizmo(Gizmo& g) const
++{
++	if (!m_open || m_mode == ModeWeather || Placing() || m_stampID != 0)
++		return false;
++	CRuCamera* camera = g_pRuneDev->GetCamera();
++	if (camera == NULL)
++		return false;
++	CRuVector3 direction, up(0.0f, 1.0f, 0.0f);
++	if (m_mode == ModeWaypoints)
++	{
++		const NPC_MoveBaseStruct* w = Waypoint(m_waypoint);
++		if (w == NULL)
++			return false;
++		g.origin = CRuVector3(w->X, w->Y, w->Z);
++		direction = VectorFromDegrees(w->Dir);
++	}
++	else if (m_mode == ModeMarkers)
++	{
++		const CliFlagPosInfo* f = Marker(m_marker);
++		if (f == NULL)
++			return false;
++		g.origin = CRuVector3(f->X, f->Y, f->Z);
++		direction = VectorFromDegrees(f->Dir);
+ 	}
+-	if (m_gizmo->GetParent() != parent)
++	else
+ 	{
+-		m_gizmo->DetachFromParent();
+-		parent->AddChild(m_gizmo);
++		if (m_sprite == NULL)
++			return false;
++		Pose pose = CurrentPose();
++		g.origin = pose.position;
++		direction = VectorFromDegrees(DegreesFromVector(pose.direction));
++		if (pose.axis.Magnitude() > 0.01f)
++			up = pose.axis.Normalize();
+ 	}
++	g.length = min(max((camera->GetCameraPosition() - g.origin).Magnitude() * 0.12f, 1.0f), 250.0f);
++	g.axes[0] = CRuVector3(1.0f, 0.0f, 0.0f);
++	g.axes[1] = CRuVector3(0.0f, 1.0f, 0.0f);
++	g.axes[2] = CRuVector3(0.0f, 0.0f, 1.0f);
++	if (GizmoMode() != GizmoMove)
++	{
++		// Along the object: X its front, Y its up axis.
++		float turn = SignedAngle(CRuVector3(0.0f, 0.0f, -1.0f), direction, CRuVector3(0.0f, 1.0f, 0.0f));
++		g.axes[0] = TurnAround(TiltedReference(up), up, turn);
++		g.axes[1] = up;
++		g.axes[2] = CrossProduct(g.axes[0], up);
++	}
++	return ProjectPoint(g.origin, g.x, g.y);
+ }
+ 
+-void CWorldEditor::SetWorldFrameExclude(bool exclude)
++CRuVector3 CWorldEditor::RingPoint(const Gizmo& g, int axis, int step) const
+ {
+-	if (m_interface == NULL || m_interface->GetUiWorld() == NULL)
+-		return;
+-	CUiFrame* frame = static_cast<CUiFrame*>(m_interface->GetUiWorld()->FindObject(WorldFrameName));
+-	if (frame == NULL)
++	float angle = step * 2.0f * PI / RingSteps, radius = g.length * 0.85f;
++	return g.origin + (g.axes[(axis + 1) % 3] * cosf(angle) + g.axes[(axis + 2) % 3] * sinf(angle)) * radius;
++}
++
++void CWorldEditor::GizmoButton(const Gizmo& g, int button, float& left, float& top, float& size) const
++{
++	// A fixed place below the handles, so the buttons do not jump when the mode changes.
++	CRuCamera* camera = g_pRuneDev->GetCamera();
++	float k = GizmoUnit(), distance = max((camera->GetCameraPosition() - g.origin).Magnitude(), 0.5f);
++	float reach = g.length / distance * camera->GetProjectionTransform()._22 * 0.5f * g_pRuneDev->GetScreenHeight();
++	bool flags = m_mode == ModeWaypoints || m_mode == ModeMarkers;
++	int count = flags ? 2 : 3;
++	size = 30.0f * k;
++	float step = size + 4.0f * k, width = step * count - 4.0f * k;
++	left = min(max(g.x - width * 0.5f, 4.0f), g_pRuneDev->GetScreenWidth() - width - 4.0f) + step * button;
++	top = min(max(g.y + min(reach, 260.0f * k) + 20.0f * k, 4.0f), g_pRuneDev->GetScreenHeight() - size - 4.0f);
++}
++
++int CWorldEditor::PickGizmo(const Gizmo& g, float x, float y) const
++{
++	float k = GizmoUnit();
++	int mode = GizmoMode();
++	bool flags = m_mode == ModeWaypoints || m_mode == ModeMarkers;
++	for (int i = 0; i < (flags ? 2 : 3); ++i)
++	{
++		float left, top, size;
++		GizmoButton(g, i, left, top, size);
++		if (x >= left && x < left + size && y >= top && y < top + size)
++			return HandleButton + i;
++	}
++	if (mode != GizmoRotate && sqrtf((x - g.x) * (x - g.x) + (y - g.y) * (y - g.y)) < 9.0f * k)
++		return HandleCentre;
++	if (mode == GizmoMove)
++	{
++		for (int plane = 0; plane < 3; ++plane)
++		{
++			CGizmoCanvas::Point q[4];
++			if (!PlaneCorners(g, plane, &q[0].x))
++				continue;
++			int sign = 0;
++			bool inside = true;
++			for (int i = 0; i < 4 && inside; ++i)
++			{
++				const CGizmoCanvas::Point& a = q[i];
++				const CGizmoCanvas::Point& b = q[(i + 1) % 4];
++				float cross = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
++				int side = cross > 0.0f ? 1 : (cross < 0.0f ? -1 : 0);
++				if (side && sign && side != sign)
++					inside = false;
++				if (side)
++					sign = side;
++			}
++			if (inside)
++				return HandlePlane + plane;
++		}
++	}
++	float best = 9.0f * k;
++	int handle = -1;
++	for (int axis = 0; axis < 3; ++axis)
++	{
++		CGizmoCanvas::Point a, b;
++		if (mode == GizmoRotate)
++		{
++			if (flags && axis != 1)
++				continue;
++			for (int i = 0; i < RingSteps; ++i)
++			{
++				if (!ProjectPoint(RingPoint(g, axis, i), a.x, a.y) || !ProjectPoint(RingPoint(g, axis, i + 1), b.x, b.y))
++					continue;
++				float distance = SegmentDistance(x, y, a, b);
++				if (distance < best)
++				{
++					best = distance;
++					handle = axis;
++				}
++			}
++			continue;
++		}
++		if (!ProjectPoint(g.origin + g.axes[axis] * (g.length * 0.2f), a.x, a.y) ||
++			!ProjectPoint(g.origin + g.axes[axis] * g.length, b.x, b.y))
++			continue;
++		float distance = SegmentDistance(x, y, a, b);
++		// An axis pointing at the camera cannot be dragged.
++		if (distance < best && sqrtf((b.x - g.x) * (b.x - g.x) + (b.y - g.y) * (b.y - g.y)) > 8.0f * k)
++		{
++			best = distance;
++			handle = axis;
++		}
++	}
++	return handle;
++}
++
++// Writes x0 y0 .. x3 y3 of the small square between two axes.
++bool CWorldEditor::PlaneCorners(const Gizmo& g, int plane, float* xy) const
++{
++	static const float corner[4][2] = {{0.22f, 0.22f}, {0.44f, 0.22f}, {0.44f, 0.44f}, {0.22f, 0.44f}};
++	for (int i = 0; i < 4; ++i)
++	{
++		CRuVector3 p = g.origin + (g.axes[plane] * corner[i][0] + g.axes[(plane + 1) % 3] * corner[i][1]) * g.length;
++		if (!ProjectPoint(p, xy[i * 2], xy[i * 2 + 1]))
++			return false;
++	}
++	return true;
++}
++
++void CWorldEditor::Render()
++{
++	Gizmo g;
++	if (!GetGizmo(g) || g_ruUIRenderer == NULL)
+ 		return;
+-	m_interface->GetUiWorld()->SetMouseExclude(exclude ? frame : NULL);
++	float width = (float)g_pRuneDev->GetScreenWidth(), height = (float)g_pRuneDev->GetScreenHeight(), k = GizmoUnit();
++	CGizmoCanvas canvas(width, height, g_pRuneDev->GetUIWidth() / width, g_pRuneDev->GetUIHeight() / height);
++	typedef CGizmoCanvas::Point Point;
++	Point centre = CGizmoCanvas::P(g.x, g.y);
++	int mode = GizmoMode(), hot = m_dragging ? m_dragHandle : m_hotHandle;
++	bool flags = m_mode == ModeWaypoints || m_mode == ModeMarkers;
++	float thick = 2.6f * k;
++
++	if (mode == GizmoRotate)
++	{
++		CRuVector3 eye = g_pRuneDev->GetCamera()->GetCameraPosition() - g.origin;
++		for (int axis = 0; axis < 3; ++axis)
++		{
++			if (flags && axis != 1)
++				continue;
++			DWORD ink = hot == axis ? InkHot : InkAxis[axis];
++			Point previous, now;
++			bool valid = false;
++			for (int i = 0; i <= RingSteps; ++i)
++			{
++				CRuVector3 p = RingPoint(g, axis, i);
++				if (!ProjectPoint(p, now.x, now.y))
++				{
++					valid = false;
++					continue;
++				}
++				// The far half of each ring stays dim, so the sphere reads in depth.
++				bool front = DotProduct(p - g.origin, eye) >= 0.0f;
++				if (valid)
++					canvas.Line(previous, now, front ? thick : thick * 0.6f, front ? ink : (ink & 0x00FFFFFF) | 0x50000000);
++				previous = now;
++				valid = true;
++			}
++		}
++		canvas.Circle(centre, 3.0f * k, InkText);
++	}
++	else
++	{
++		if (mode == GizmoMove)
++		{
++			for (int plane = 0; plane < 3; ++plane)
++			{
++				Point q[4];
++				if (!PlaneCorners(g, plane, &q[0].x))
++					continue;
++				bool active = hot == HandlePlane + plane;
++				DWORD ink = active ? InkHot : InkAxis[(plane + 2) % 3];
++				canvas.Polygon(q, 4, (ink & 0x00FFFFFF) | (active ? 0xC0000000 : 0x60000000));
++				for (int i = 0; i < 4; ++i)
++					canvas.Line(q[i], q[(i + 1) % 4], 1.2f * k, ink);
++			}
++		}
++		for (int axis = 0; axis < 3; ++axis)
++		{
++			Point tip;
++			if (!ProjectPoint(g.origin + g.axes[axis] * g.length, tip.x, tip.y))
++				continue;
++			DWORD ink = hot == axis ? InkHot : InkAxis[axis];
++			float dx = tip.x - g.x, dy = tip.y - g.y, length = sqrtf(dx * dx + dy * dy);
++			if (length < 3.0f)
++				continue;
++			dx /= length;
++			dy /= length;
++			if (mode == GizmoScale)
++			{
++				float box = 5.5f * k;
++				canvas.Line(centre, tip, thick, ink);
++				canvas.Box(tip.x - box, tip.y - box, tip.x + box, tip.y + box, ink);
++			}
++			else
++			{
++				float head = 15.0f * k;
++				if (length > head)
++					canvas.Line(centre, CGizmoCanvas::P(tip.x - dx * head * 0.8f, tip.y - dy * head * 0.8f), thick, ink);
++				canvas.Head(tip, dx, dy, head, 6.0f * k, ink);
++			}
++		}
++		DWORD ink = hot == HandleCentre ? InkHot : InkText;
++		float box = 6.0f * k;
++		if (mode == GizmoScale)
++			canvas.Box(g.x - box, g.y - box, g.x + box, g.y + box, ink);
++		else
++			canvas.Circle(centre, hot == HandleCentre ? 6.5f * k : 5.0f * k, ink);
++	}
++
++	// Move / Rotate / Size
++	if (!m_dragging)
++	{
++		for (int i = 0; i < (flags ? 2 : 3); ++i)
++		{
++			float left, top, size;
++			GizmoButton(g, i, left, top, size);
++			bool active = mode == i, over = m_hotHandle == HandleButton + i;
++			DWORD ink = active ? 0xFFF2CC6B : (over ? 0xFFFFFFFF : 0xFFB4BCC6);
++			canvas.Box(left, top, left + size, top + size, active ? 0xE63A2F18 : (over ? 0xE62A323C : 0xD9141920));
++			canvas.Frame(left, top, left + size, top + size, max(1.0f, floorf(k)), active ? 0xFFC9A24A : 0xFF3A434E);
++			Point c = CGizmoCanvas::P(left + size * 0.5f, top + size * 0.5f);
++			float r = size * 0.32f;
++			if (i == GizmoMove)
++			{
++				static const float way[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
++				for (int d = 0; d < 4; ++d)
++				{
++					float x = way[d][0], y = way[d][1];
++					canvas.Line(c, CGizmoCanvas::P(c.x + x * r * 0.75f, c.y + y * r * 0.75f), 1.6f * k, ink);
++					canvas.Head(CGizmoCanvas::P(c.x + x * r * 1.1f, c.y + y * r * 1.1f), x, y, r * 0.5f, r * 0.38f, ink);
++				}
++			}
++			else if (i == GizmoRotate)
++			{
++				Point last = CGizmoCanvas::P(c.x + r * cosf(-0.6f), c.y + r * sinf(-0.6f));
++				for (int s = 1; s <= 20; ++s)
++				{
++					float angle = -0.6f - s * 0.25f;
++					Point next = CGizmoCanvas::P(c.x + r * cosf(angle), c.y + r * sinf(angle));
++					canvas.Line(last, next, 1.8f * k, ink);
++					last = next;
++				}
++				// The head points along the end of the arc.
++				float angle = -5.6f, x = sinf(angle), y = -cosf(angle);
++				canvas.Head(CGizmoCanvas::P(last.x + x * r * 0.55f, last.y + y * r * 0.55f), x, y, r * 0.7f, r * 0.45f, ink);
++			}
++			else
++			{
++				canvas.Frame(c.x - r, c.y + r * 0.1f, c.x - r * 0.1f, c.y + r, 1.6f * k, ink);
++				canvas.Line(CGizmoCanvas::P(c.x, c.y), CGizmoCanvas::P(c.x + r * 0.7f, c.y - r * 0.7f), 1.6f * k, ink);
++				canvas.Head(CGizmoCanvas::P(c.x + r, c.y - r), 0.7071f, -0.7071f, r * 0.6f, r * 0.42f, ink);
++			}
++		}
++	}
++	canvas.Flush();
++}
++
++// Height of a position above the ground below it (portals have their origin in the middle).
++float CWorldEditor::GroundHeight(const CRuVector3& position)
++{
++	CRuVector3 hit;
++	return GroundBelow(position, hit, NULL, 12.0f) ? position.m_y - hit.m_y : 0.0f;
++}
++
++// Puts the position the given height above the ground there. Looks close to the old level first, so
++// roofs and bridges above are not mistaken for the ground.
++bool CWorldEditor::FollowGround(CRuVector3& position, float height, CRuVector3* normal)
++{
++	CRuVector3 foot(position.m_x, position.m_y - height, position.m_z), hit;
++	if (!GroundBelow(foot, hit, normal, 12.0f) && !GroundBelow(foot, hit, normal, 40.0f))
++		return false;
++	position.m_y = hit.m_y + height;
++	return true;
+ }
+ 
+ void CWorldEditor::UpdateMouse()
+ {
+-    if(m_mode==ModeWeather){SetWorldFrameExclude(true);return;}
++	if (m_mode == ModeWeather)
++	{
++		m_hotHandle = -1;
++		SetWorldFrameExclude(true);
++		return;
++	}
++	Gizmo g;
++	if (!m_pressed)
++		m_hotHandle = GetGizmo(g) ? PickGizmo(g, (float)g_pRuneDev->GetCursorPtX(), (float)g_pRuneDev->GetCursorPtY()) : -1;
++
+ 	// The full-screen catcher only takes the mouse over something editable (or while placing),
+ 	// so the camera and the normal game keep working everywhere else.
+-	bool wanted = Placing() || m_dragging || m_stampID != 0;
++	bool wanted = Placing() || m_pressed || m_hotHandle >= 0 || m_stampID != 0;
+ 	if (!wanted)
+ 	{
+ 		int flag;
+ 		CRoleSprite* hover = NULL;
+ 		wanted = FlagAtCursor(flag) || PickAtCursor(&hover);
+-		CRuRay3 ray;
+-		if (!wanted && m_gizmo->GetParent() && CursorRay(ray))
+-			wanted = m_gizmo->HighlightManipulator(ray) != FALSE;
+ 	}
+ 	SetWorldFrameExclude(!wanted);
+ }
+ 
++void CWorldEditor::MouseDown()
++{
++	Gizmo g;
++	if (m_pressed || !LeftButtonDown() || !GetGizmo(g))
++		return;
++	int x = g_pRuneDev->GetCursorPtX(), y = g_pRuneDev->GetCursorPtY();
++	int handle = PickGizmo(g, (float)x, (float)y);
++	if (handle < 0)
++		return;
++	m_pressed = true;
++	m_pressTime = GetTickCount();
++	m_hotHandle = handle;
++	if (handle >= HandleButton)
++	{
++		m_gizmoMode = handle - HandleButton;
++		return;
++	}
++
++	m_dragging = true;
++	m_dragMoved = false;
++	m_dragHandle = handle;
++	m_dragX = x;
++	m_dragY = y;
++	m_dragGizmo = g;
++	m_dragPose = CurrentPose();
++	if (m_mode == ModeWaypoints || m_mode == ModeMarkers)
++	{
++		m_dragPose.position = g.origin;
++		m_dragPose.direction = VectorFromDegrees(m_mode == ModeWaypoints ? Waypoint(m_waypoint)->Dir : Marker(m_marker)->Dir);
++	}
++	m_dragHeight = GroundHeight(m_dragPose.position);
++	m_dragAxisX = m_dragAxisY = 0.0f;
++	float tipX, tipY;
++	if (handle < 3 && ProjectPoint(g.origin + g.axes[handle] * g.length, tipX, tipY))
++	{
++		m_dragAxisX = tipX - g.x;
++		m_dragAxisY = tipY - g.y;
++	}
++	CRuRay3 ray;
++	m_dragPointValid = CursorRay(ray) && DragPlanePoint(ray, m_dragPoint);
++}
++
++// Where the cursor meets the plane the current drag happens in.
++bool CWorldEditor::DragPlanePoint(const CRuRay3& ray, CRuVector3& hit) const
++{
++	const Gizmo& g = m_dragGizmo;
++	CRuVector3 normal(0.0f, 1.0f, 0.0f);
++	if (GizmoMode() == GizmoRotate)
++	{
++		normal = g.axes[m_dragHandle];
++		// A ring seen from its edge is turned by the mouse way instead.
++		if (fabsf(DotProduct((g_pRuneDev->GetCamera()->GetCameraPosition() - g.origin).Normalize(), normal)) < 0.15f)
++			return false;
++	}
++	else if (m_dragHandle >= HandlePlane)
++		normal = g.axes[(m_dragHandle - HandlePlane + 2) % 3];
++	else if (!m_snapGround)
++	{
++		normal = CRuVector3(0.0f, 0.0f, 1.0f);
++		g_pRuneDev->GetCamera()->GetInverseCameraTransform().TransformVector(normal);
++	}
++	return PlaneHit(ray, g.origin, normal, hit);
++}
++
+ void CWorldEditor::UpdateDrag()
+ {
+ 	if (!m_dragging)
+ 		return;
++	float dx = (float)(g_pRuneDev->GetCursorPtX() - m_dragX), dy = (float)(g_pRuneDev->GetCursorPtY() - m_dragY);
++	bool flags = m_mode == ModeWaypoints || m_mode == ModeMarkers;
++	if ((!flags && m_sprite == NULL) || (flags && SelectedFlagEntity() == NULL))
++	{
++		m_dragging = false;
++		return;
++	}
++	if (!m_dragMoved)
++	{
++		if (fabsf(dx) + fabsf(dy) < 3.0f)
++			return;
++		m_dragMoved = true;
++		if (!flags)
++			PushUndo();
++	}
+ 	CRuRay3 ray;
+ 	if (!CursorRay(ray))
+ 		return;
+-	m_gizmo->Manipulate(ray);
+ 
+-	CRuEntity* flag = SelectedFlagEntity();
+-	if (flag && (m_mode == ModeWaypoints || m_mode == ModeMarkers))
++	const Gizmo& g = m_dragGizmo;
++	Pose pose = m_dragPose;
++	bool snap = SnapKeyDown();
++	float along = 0.0f, screen = m_dragAxisX * m_dragAxisX + m_dragAxisY * m_dragAxisY;
++	if (screen > 1.0f)
++		along = (dx * m_dragAxisX + dy * m_dragAxisY) / screen;
++
++	switch (GizmoMode())
+ 	{
+-		CRuVector3 pos = flag->GetTranslation(ruFRAMETYPE_WORLD);
+-		CRuVector3 direction(1.0f, 0.0f, 0.0f);
+-		flag->GetWorldTransform().TransformVector(direction);
+-		float dir = DegreesFromVector(direction);
+-		if (m_mode == ModeWaypoints)
++	case GizmoMove:
++	{
++		CRuVector3 move(0.0f, 0.0f, 0.0f), hit;
++		if (m_dragHandle < 3)
+ 		{
+-			NPC_MoveBaseStruct* w = EditWaypoint(m_waypoint);
+-			w->X = pos.m_x; w->Y = pos.m_y; w->Z = pos.m_z; w->Dir = dir;
++			float distance = min(max(along * g.length, -MaxPickDistance), MaxPickDistance);
++			move = g.axes[m_dragHandle] * (snap ? SnapTo(distance, 10.0f) : distance);
+ 		}
+ 		else
+ 		{
+-			CliFlagPosInfo& f = m_groups[m_group].flags[m_marker];
+-			f.X = pos.m_x; f.Y = pos.m_y; f.Z = pos.m_z; f.Dir = dir;
+-			m_markersDirty = true;
++			if (!m_dragPointValid || !DragPlanePoint(ray, hit))
++				return;
++			move = hit - m_dragPoint;
++			if (snap)
++				move = CRuVector3(SnapTo(move.m_x, 10.0f), SnapTo(move.m_y, 10.0f), SnapTo(move.m_z, 10.0f));
+ 		}
+-		return;
++		pose.position = pose.position + move;
++		// Sideways moves follow the ground when "Am Boden halten" is on; the height above it stays.
++		bool level = m_dragHandle == 0 || m_dragHandle == 2 || m_dragHandle == HandleCentre || m_dragHandle == HandlePlane + 2;
++		if (m_snapGround && level)
++		{
++			CRuVector3 normal;
++			// Search from the level reached so far, not from the start of the drag.
++			CRuVector3 current = flags ? SelectedFlagEntity()->GetTranslation(ruFRAMETYPE_WORLD) : m_sprite->GetPos();
++			pose.position.m_y = current.m_y;
++			if (FollowGround(pose.position, m_dragHeight, &normal) && m_alignSurface)
++				pose.axis = normal;
++		}
++		break;
++	}
++	case GizmoRotate:
++	{
++		CRuVector3 hit, axis = g.axes[m_dragHandle];
++		float angle = (dx - dy) * 0.01f;
++		if (m_dragPointValid)
++		{
++			if (!DragPlanePoint(ray, hit))
++				return;
++			angle = SignedAngle(m_dragPoint - g.origin, hit - g.origin, axis);
++		}
++		if (snap)
++			angle = SnapTo(angle, 15.0f * PI / 180.0f);
++		if (m_dragHandle == 1)
++			pose.direction = VectorFromDegrees(DegreesFromVector(pose.direction) + angle * 180.0f / PI);
++		else
++		{
++			CRuVector3 up = TurnAround(g.axes[1], axis, angle).Normalize(), front = TurnAround(g.axes[0], axis, angle);
++			pose.axis = up;
++			pose.direction = TurnAround(CRuVector3(0.0f, 0.0f, -1.0f), CRuVector3(0.0f, 1.0f, 0.0f),
++										SignedAngle(TiltedReference(up), front, up));
++		}
++		break;
++	}
++	default:
++	{
++		float factor = m_dragHandle == HandleCentre ? expf(min(max((dx - dy) * 0.01f, -4.0f), 4.0f)) : 1.0f + along;
++		float scale = pose.scale * max(factor, 0.01f);
++		if (snap)
++			scale = max(0.1f, SnapTo(scale, 0.1f));
++		ScalePose(pose, scale);
++		break;
++	}
+ 	}
+ 
+-	if (m_sprite == NULL)
++	if (!flags)
++	{
++		SetSpritePose(pose);
+ 		return;
+-	m_sprite->UpdatePositionDirectionFromEntity();
+-	if (m_alignSurface)
++	}
++	float direction = DegreesFromVector(pose.direction);
++	if (m_mode == ModeWaypoints)
+ 	{
+-		g_pRuneDev->SprEdit_SnapToNormalAtCursor(m_sprite, g_pRuneDev->GetCursorPtX(), g_pRuneDev->GetCursorPtY());
+-		m_sprite->SetOrientMode(CRuFusion_Actor::ruORIENTMODE_UNCONSTRAINED);
++		NPC_MoveBaseStruct* w = EditWaypoint(m_waypoint);
++		w->X = pose.position.m_x; w->Y = pose.position.m_y; w->Z = pose.position.m_z; w->Dir = direction;
+ 	}
+ 	else
+-		m_sprite->SetOrientMode(CRuFusion_Actor::ruORIENTMODE_CONSTRAINED);
+-	m_sprite->UpdateOrientation();
++	{
++		CliFlagPosInfo& f = m_groups[m_group].flags[m_marker];
++		f.X = pose.position.m_x; f.Y = pose.position.m_y; f.Z = pose.position.m_z; f.Dir = direction;
++		m_markersDirty = true;
++	}
++	if (GizmoMode() == GizmoRotate)
++		RebuildFlags();
++	else
++		SelectedFlagEntity()->SetTranslation(pose.position);
+ }
+ 
+ void CWorldEditor::WorldClick()
+@@ -2004,16 +2617,11 @@ void CWorldEditor::WorldClick()
+     if(m_mode==ModeWeather)return;
+ 	if (!m_open)
+ 		return;
+-	if (m_dragJustFinished)
+-	{
+-		m_dragJustFinished = false;
+-		return;
+-	}
++	if (m_pressed || GetTickCount() - m_pressTime < 200)
++		return;		// this click belongs to a handle
+ 	if (m_placing)
+ 	{
+ 		m_placing = false;
+-		if (m_alignSurface)
+-			DropToGround();
+ 		Message("Abgesetzt. Speichern nicht vergessen.");
+ 		return;
+ 	}
+@@ -2084,31 +2692,18 @@ void CWorldEditor::WorldClick()
+ 
+ void CWorldEditor::DragStart()
+ {
+-	if (!m_open || Placing() || m_stampID)
+-		return;
+-	CRuRay3 ray;
+-	if (!CursorRay(ray))
+-		return;
+-	AttachGizmo();
+-	if (m_gizmo->GetParent() == NULL)
+-		return;
+-	if (m_gizmo->ActivateManipulator(ray))
+-	{
+-		if (m_mode == ModeObject)
+-			PushUndo();
+-		m_dragging = true;
+-	}
++	MouseDown();	// normally done already when the button went down
+ }
+ 
+ void CWorldEditor::DragStop()
+ {
+-	if (m_dragging)
+-	{
+-		m_dragging = false;
+-		m_dragJustFinished = true;
+-		if (m_mode == ModeWaypoints || m_mode == ModeMarkers)
+-			RebuildFlags();	// snap the flag exactly onto its stored values
+-	}
++	m_pressed = false;
++	if (!m_dragging)
++		return;
++	m_dragging = false;
++	m_pressTime = GetTickCount();
++	if (m_dragMoved && (m_mode == ModeWaypoints || m_mode == ModeMarkers))
++		RebuildFlags();	// snap the flag exactly onto its stored values
+ }
+ 
+ // ------------------------------------------------------------------------------------------------
+@@ -2126,22 +2721,26 @@ void CWorldEditor::Update(float elapsedTime)
+ 
+ 	UpdatePending(elapsedTime);
+ 
+-	if (m_gizmo)
++	if (m_placing && m_sprite)
+ 	{
+-		m_gizmo->SetCollisionObject(IBaseSprite::GetCollisionContainer());
+-		m_gizmo->SetSnapToCollisionObject(m_snapGround ? TRUE : FALSE);
++		CRuVector3 hit, normal;
++		if (CursorGround(hit, &normal))
++		{
++			Pose pose = CurrentPose();
++			pose.position = hit;
++			pose.position.m_y += m_placeHeight;
++			if (m_alignSurface)
++				pose.axis = normal;
++			SetSpritePose(pose);
++		}
+ 	}
+-	if (!m_dragging)
+-		AttachGizmo();
+ 
+-	if (m_placing && m_sprite)
++	if (m_pressed)
+ 	{
+-		g_pRuneDev->SprEdit_RepositionToCursor(m_sprite, g_pRuneDev->GetCursorPtX(), g_pRuneDev->GetCursorPtY());
+-		if (m_alignSurface)
+-			g_pRuneDev->SprEdit_SnapToNormalAtCursor(m_sprite, g_pRuneDev->GetCursorPtX(), g_pRuneDev->GetCursorPtY());
+-		m_sprite->UpdateOrientation();
++		m_pressTime = GetTickCount();
++		UpdateDrag();
++		if (!LeftButtonDown())
++			DragStop();
+ 	}
+-
+-	UpdateDrag();
+ 	UpdateMouse();
+ }
+diff --git a/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.h b/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.h
+index 4973400..28dda90 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.h
++++ b/SourceCodeVS2019/Client/Ispania_English/Interface/GM/WorldEditor.h
+@@ -19,7 +19,6 @@
+ class CWorldEditor;
+ class CRoleSprite;
+ class IBaseSprite;
+-class CRuGizmo_Mover;
+ class CRuEntity;
+ struct ModifyNPCInfo;
+ struct NPC_MoveBaseStruct;
+@@ -36,6 +35,7 @@ public:
+ 
+ 	virtual void	RegisterFunc();
+ 	virtual void	Update(float elapsedTime);
++	virtual void	Render();	// the handles, below the UI
+ 	virtual void	DestroyFrames();
+ 	virtual void	ChangeZone();
+ 
+@@ -54,12 +54,15 @@ public:
+ 	bool			SelectTarget();
+ 	void			Deselect(bool revert);
+ 	void			WorldClick();
++	void			MouseDown();
+ 	void			DragStart();
+ 	void			DragStop();
+ 
+ 	void			SetPose(const float* x, const float* y, const float* z, const float* dirDeg);
+ 	void			Nudge(float forward, float right, float up);
+ 	void			Rotate(float degrees);
++	void			SetScale(float percent);	// 100 = normal size
++	float			ScalePercent() const;
+ 	bool			DropToGround();
+ 	void			BringToPlayer();
+ 	void			FacePlayer();
+@@ -145,6 +148,7 @@ protected:
+ 		CRuVector3	position;
+ 		CRuVector3	direction;
+ 		CRuVector3	axis;
++		float		scale;		// 1 = 100 %; stored as the length of the up vector
+ 	};
+ 	struct Group
+ 	{
+@@ -153,15 +157,37 @@ protected:
+ 		std::vector<CliFlagPosInfo>	flags;
+ 	};
+ 
++	// Handles for moving, turning and sizing (the system of the map editor in CreatorStudio)
++	enum { GizmoMove, GizmoRotate, GizmoScale };
++	struct Gizmo
++	{
++		CRuVector3	origin;
++		CRuVector3	axes[3];
++		float		length;
++		float		x, y;		// origin on the screen
++	};
++
++	int				GizmoMode() const;
++	float			GizmoUnit() const;
++	bool			GetGizmo(Gizmo& g) const;
++	bool			ProjectPoint(const CRuVector3& point, float& x, float& y) const;
++	CRuVector3		RingPoint(const Gizmo& g, int axis, int step) const;
++	bool			PlaneCorners(const Gizmo& g, int plane, float* xy) const;
++	void			GizmoButton(const Gizmo& g, int button, float& left, float& top, float& size) const;
++	int				PickGizmo(const Gizmo& g, float x, float y) const;
++	bool			DragPlanePoint(const CRuRay3& ray, CRuVector3& hit) const;
++	void			ScalePose(Pose& pose, float scale);
++	float			GroundHeight(const CRuVector3& position);
++	bool			FollowGround(CRuVector3& position, float height, CRuVector3* normal);
++
+ 	Pose			CurrentPose() const;
+ 	void			SetSpritePose(const Pose& pose);
+ 	void			PushUndo();
+ 	bool			CursorRay(CRuRay3& ray);
+-	bool			CursorGround(CRuVector3& hit);
+-	bool			GroundBelow(const CRuVector3& from, CRuVector3& hit, CRuVector3* normal);
++	bool			CursorGround(CRuVector3& hit, CRuVector3* normal = NULL);
++	bool			GroundBelow(const CRuVector3& from, CRuVector3& hit, CRuVector3* normal, float above = 40.0f);
+ 	bool			PickAtCursor(CRoleSprite** sprite);
+ 	bool			FlagAtCursor(int& index);
+-	void			AttachGizmo();
+ 	void			UpdateMouse();
+ 	void			UpdateDrag();
+ 	void			UpdatePending(float elapsedTime);
+@@ -182,10 +208,22 @@ protected:
+ 	ModifyNPCInfo*			m_info;
+ 	bool					m_infoValid;
+ 
+-	CRuGizmo_Mover*			m_gizmo;
++	int						m_gizmoMode;
++	int						m_hotHandle;
++	bool					m_pressed;			// left button went down on a handle and is still held
++	DWORD					m_pressTime;		// last moment of such a press; its click selects nothing
+ 	bool					m_dragging;
+-	bool					m_dragJustFinished;
++	bool					m_dragMoved;
++	int						m_dragHandle;
++	int						m_dragX, m_dragY;
++	float					m_dragAxisX, m_dragAxisY;
++	float					m_dragHeight;
++	Gizmo					m_dragGizmo;
++	Pose					m_dragPose;
++	CRuVector3				m_dragPoint;
++	bool					m_dragPointValid;
+ 	bool					m_placing;
++	float					m_placeHeight;
+ 
+ 	bool					m_snapGround;
+ 	bool					m_alignSurface;
+diff --git a/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/CombatInfoLua.inl b/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/CombatInfoLua.inl
+index 7a46278..459b912 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/CombatInfoLua.inl
++++ b/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/CombatInfoLua.inl
+@@ -8,6 +8,16 @@ static CRoleSprite* CombatInfoUnit(lua_State* L)
+     return sprite;
+ }
+ 
++// UnitHealth reports percent for enemies; the tooltip needs the real values.
++static int LuaFunc_GetUnitRealHealth(lua_State* L)
++{
++    CRoleSprite* sprite = CombatInfoUnit(L);
++    if (!sprite || sprite->GetMaxHP() <= 0) return 0;
++    lua_pushnumber(L, sprite->GetHP());
++    lua_pushnumber(L, sprite->GetMaxHP());
++    return 2;
++}
++
+ static int LuaFunc_RequestUnitCombatInfo(lua_State* L)
+ {
+     CRoleSprite* sprite = CombatInfoUnit(L);
+diff --git a/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/UnitFrame.cpp b/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/UnitFrame.cpp
+index eb0a28b..7f09dcb 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/UnitFrame.cpp
++++ b/SourceCodeVS2019/Client/Ispania_English/Interface/WorldFrames/UnitFrame.cpp
+@@ -726,6 +726,7 @@ void CUnitFrame::RegisterFunc()
+     lua_register(L, "ItemWorkshopObjectName", LuaFunc_ItemWorkshopObjectName);
+         lua_register(L, "RequestUnitCombatInfo", LuaFunc_RequestUnitCombatInfo);
+         lua_register(L, "GetUnitCombatInfo", LuaFunc_GetUnitCombatInfo);
++        lua_register(L, "GetUnitRealHealth", LuaFunc_GetUnitRealHealth);
+         lua_register(L, "ClearUnitCombatInfo", LuaFunc_ClearUnitCombatInfo);
+         lua_register( L, "UnitName",				LuaFunc_UnitName );
+ 		lua_register( L, "UnitGUID",				LuaFunc_UnitGUID );
+diff --git a/SourceCodeVS2019/Client/Ispania_English/netwaker_member/net_move/NetCli_MoveChild.cpp b/SourceCodeVS2019/Client/Ispania_English/netwaker_member/net_move/NetCli_MoveChild.cpp
+index 8012ebc..0fe37ba 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/netwaker_member/net_move/NetCli_MoveChild.cpp
++++ b/SourceCodeVS2019/Client/Ispania_English/netwaker_member/net_move/NetCli_MoveChild.cpp
+@@ -675,6 +675,13 @@ void NetCli_MoveChild::AddToPartition( int iWorldID, int GItemID, int WorldGUID,
+ 		pSprite->SetTitleIconVisible(g_pGameMain->GetTitleIconVisible());			// �]�w�Y�W�ϥ�
+ 		pSprite->SetShadowType(shadowType);
+ 
++		// The length of the stored up vector is the size of a placed object (world editor)
++		if ( pSprite->GetObjectType() != eSpriteObject_Player )
++		{
++			float placedSize = CRuVector3(GraphObj->vX, GraphObj->vY, GraphObj->vZ).Magnitude();
++			pSprite->SetPlacementScale(placedSize >= 0.049f ? placedSize : 1.0f);
++		}
++
+ 		// Set fixed sprite orienting axis if the axis is valid
+ 		if(fabs(GraphObj->vX) > ruEPSILON || fabs(GraphObj->vY) > ruEPSILON || fabs(GraphObj->vZ) > ruEPSILON)
+ 		{
+diff --git a/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.cpp b/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.cpp
+index f483efe..62c4ee8 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.cpp
++++ b/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.cpp
+@@ -808,6 +808,7 @@ IBaseSprite::IBaseSprite(bool isAddToContainer)
+ 
+ 	m_scale				= 1.0f;
+ 	m_appnedScale		= 1.0f;
++	m_placementScale	= 1.0f;
+ 
+ 	m_linkParent		= NULL;
+ 	m_linkControls		= false;
+@@ -1479,7 +1480,7 @@ bool IBaseSprite::LoadRuTempEntity(const char* actName)
+ 		m_pRuTempEntity->SetTranslation(m_nowPos);
+ 
+ 		// ?]?w??l???V
+-		SetRuEntityDirection(m_pRuTempEntity, m_direction, m_scale);
++		SetRuEntityDirection(m_pRuTempEntity, m_direction, m_scale * m_placementScale);
+ 
+ 		// ???U???B?z??
+ 		s_pRuEventListener->RegisterEventHandlers(m_pRuTempEntity, reinterpret_cast<PTRVALUE>(this));	
+@@ -1562,7 +1563,7 @@ void IBaseSprite::SetDirection( CRuVector3 direction, bool IsForce, bool IsIniti
+ 	if ( m_direction != direction.Normalize() || IsForce )
+ 	{
+ 		m_direction = direction;
+-		SetRuEntityDirection(m_pRuEntity, m_direction, m_scale);
++		SetRuEntityDirection(m_pRuEntity, m_direction, m_scale * m_placementScale);
+ 	}
+ }
+ 
+@@ -1634,13 +1635,27 @@ void IBaseSprite::AppnedScale(float scale)
+ 	}
+ }
+ 
++//-----------------------------------------------------------------------------
++void IBaseSprite::SetPlacementScale(float scale)
++{
++	scale = max(0.05f, min(20.0f, scale));
++	if ( fabs(scale - 1.0f) < 0.005f )
++		scale = 1.0f;
++	if ( m_placementScale != scale )
++	{
++		m_placementScale = scale;
++		UpdateScale();
++		SetDirection(m_direction, true);	// UpdateScale resets the rotation
++	}
++}
++
+ //-----------------------------------------------------------------------------
+ void IBaseSprite::UpdateScale()
+ {
+ 	if ( m_pRuEntity )
+ 	{
+ 		m_pRuEntity->ResetAllTransforms();
+-		m_pRuEntity->Scale(m_scale * m_appnedScale, ruTRANSFORMOP_PRECONCAT);
++		m_pRuEntity->Scale(m_scale * m_appnedScale * m_placementScale, ruTRANSFORMOP_PRECONCAT);
+ 		m_pRuEntity->SetTranslation(m_nowPos);
+ 	}
+ }
+diff --git a/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.h b/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.h
+index 8e4dbe1..48ae455 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.h
++++ b/SourceCodeVS2019/Client/Ispania_English/sprite/basesprite.h
+@@ -420,6 +420,9 @@ public:
+ 	//
+ 	virtual	void					SetScale(float scale, SpriteScaleType type = eSpriteScale_Local);
+ 	virtual	void					AppnedScale(float scale);
++	// Size of a placed object (1 = 100 %): the length of the stored up vector (NPCData vX vY vZ), set in the world editor
++	void							SetPlacementScale(float scale);
++	float							GetPlacementScale()						{ return m_placementScale; }
+ 	virtual	float					GetScale()								{ return m_scale; }
+ 	virtual	float					GetEntityWorldScale();
+ 
+@@ -560,6 +563,7 @@ protected:
+ 
+ 	// scale
+ 	float							m_scale;					// �Y��
++	float							m_placementScale;			// size of a placed object (world editor)
+ 	float							m_appnedScale;				// ���[�Y����
+ 
+ 	// alpha
+diff --git a/SourceCodeVS2019/Client/Ispania_English/sprite/rolesprite.cpp b/SourceCodeVS2019/Client/Ispania_English/sprite/rolesprite.cpp
+index d3d6c83..1f90fdc 100644
+--- a/SourceCodeVS2019/Client/Ispania_English/sprite/rolesprite.cpp
++++ b/SourceCodeVS2019/Client/Ispania_English/sprite/rolesprite.cpp
+@@ -959,9 +959,9 @@ if (m_vocation == EM_Vocation_GameMaster && GetObjectType() == eSpriteObject_Pla
+ 		}
+ 
+ 		// Set scale into actor object
+-		m_pRuActor->SetScale(m_scale * m_appnedScale);
++		m_pRuActor->SetScale(m_scale * m_appnedScale * m_placementScale);
+ 		if ( m_pRuTempActor )
+-			m_pRuTempActor->SetScale(m_scale * m_appnedScale);
++			m_pRuTempActor->SetScale(m_scale * m_appnedScale * m_placementScale);
+ 
+ 		if ( m_moveTime == NEXT_MOVETIME ) {
+ 			m_moveTime = min(freezeTime, 1.0f);
+@@ -2079,7 +2079,7 @@ void CRoleSprite::SetDirection(CRuVector3 direction, bool IsForce, bool IsInitia
+ 			}
+ 		}
+ 		else
+-			IBaseSprite::SetRuEntityDirection(m_pRuEntity, m_direction, m_scale * m_appnedScale);
++			IBaseSprite::SetRuEntityDirection(m_pRuEntity, m_direction, m_scale * m_appnedScale * m_placementScale);
+ 	}
+ }
+ 
+diff --git a/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnectChild.cpp b/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnectChild.cpp
+index afb8edb..edd676f 100644
+--- a/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnectChild.cpp
++++ b/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_CliConnect/NetSrv_CliConnectChild.cpp
+@@ -1,6 +1,7 @@
+ #include "../../MainProc/SmokeRouteServer.h"
+ #include "../NetWakerGSrvInc.h"
+ #include "NetSrv_CliConnectChild.h"
++#include "../Net_DCBase/Net_DCBaseChild.h"
+ #include "../../mainproc/pathmanage/NPCMoveFlagManage.h"
+ #include "../../MainProc/FlagPosList/FlagPosList.h"
+ #include "../../mainproc/HousesManage/HousesManageClass.h"
+@@ -1298,7 +1299,7 @@ void NetSrv_CliConnectChild::OnChangeZone ( PlayerRoleData* PlayerBase , int Src
+ 
+ 
+ 					//��l�ưϰ�
+-					CopyRoomMonster( Player->TempData.ChangeZoneInfo.CopyRoomID ,  EmptyRoomID );
++					Net_DCBaseChild::CopyRoomMonsterWhenLoaded( Player->TempData.ChangeZoneInfo.CopyRoomID ,  EmptyRoomID );
+ 					RoomList[ EmptyRoomID ].Init();
+ 					RoomList[ EmptyRoomID ].IsActive = true;
+ 					RoomList[ EmptyRoomID ].OwnerDBID = Player->DBID();
+@@ -1360,7 +1361,7 @@ void NetSrv_CliConnectChild::OnChangeZone ( PlayerRoleData* PlayerBase , int Src
+ 					}
+ 
+ 					//��l�ưϰ�
+-					CopyRoomMonster( Player->TempData.ChangeZoneInfo.CopyRoomID , EmptyRoomID );
++					Net_DCBaseChild::CopyRoomMonsterWhenLoaded( Player->TempData.ChangeZoneInfo.CopyRoomID , EmptyRoomID );
+ 					RoomList[ EmptyRoomID ].Init();
+ 					RoomList[ EmptyRoomID ].IsActive = true;
+ 					RoomList[ EmptyRoomID ].OwnerDBID	 = Player->DBID();
+@@ -1435,7 +1436,7 @@ void NetSrv_CliConnectChild::OnChangeZone ( PlayerRoleData* PlayerBase , int Src
+ 
+ 
+ 					//��l�ưϰ�
+-					CopyRoomMonster( Player->TempData.ChangeZoneInfo.CopyRoomID , EmptyRoomID );
++					Net_DCBaseChild::CopyRoomMonsterWhenLoaded( Player->TempData.ChangeZoneInfo.CopyRoomID , EmptyRoomID );
+ 					RoomList[ EmptyRoomID ].Init();
+ 					RoomList[ EmptyRoomID ].IsActive = true;
+ 					if( Player->PartyID() != -1 )
+diff --git a/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.cpp b/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.cpp
+index 1b9304f..64a59aa 100644
+--- a/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.cpp
++++ b/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.cpp
+@@ -156,8 +156,54 @@ void Net_DCBaseChild::DropNPCResultFailed( int LocalObjID , int NPCDBID )
+ {
+      Print( LV4 ,"DropNPCResultFailed" ,  "" );
+ }
++// Rooms that were opened before all monsters of the zone were loaded: from room, to room
++static vector< pair< int , int > >	s_WaitingRoomList;
++
++void Net_DCBaseChild::CopyRoomMonsterWhenLoaded( int FromRoomID , int ToRoomID )
++{
++	if( Global::St()->IsLoadAllNpcComplete == true )
++	{
++		Global::CopyRoomMonster( FromRoomID , ToRoomID );
++		return;
++	}
++	Print( LV2 , "CopyRoomMonsterWhenLoaded" , "wait for the monsters , RoomID=%d" , ToRoomID );
++	s_WaitingRoomList.push_back( make_pair( FromRoomID , ToRoomID ) );
++}
++
++void Net_DCBaseChild::CopyWaitingRooms( )
++{
++	vector< pair< int , int > > List;
++	List.swap( s_WaitingRoomList );
++
++	vector< PrivateRoomInfoStruct >& RoomList = Global::St()->PrivateRoomInfoList;
++	for( unsigned i = 0 ; i < List.size() ; i++ )
++	{
++		int RoomID = List[i].second;
++		if( RoomID < 0 || RoomID >= (int)RoomList.size() || RoomList[ RoomID ].IsActive == false )
++			continue;
++		bool Result = Global::CopyRoomMonster( List[i].first , RoomID );
++		Print( LV2 , "CopyWaitingRooms" , "RoomID=%d Result=%d" , RoomID , Result );
++	}
++}
++
++// Runs at every way out of LoadNPCResult: the last row completes the zone even if that row itself is not usable
++struct LoadNPCCompleteStruct
++{
++	bool IsLast;
++	LoadNPCCompleteStruct( bool Last ) : IsLast( Last ) {}
++	~LoadNPCCompleteStruct()
++	{
++		if( IsLast == false )
++			return;
++		Global::St()->IsLoadAllNpcComplete = true;
++		Net_DCBaseChild::CopyWaitingRooms( );
++	}
++};
++
+ void Net_DCBaseChild::LoadNPCResult( int TotalCount , int ID , NPCData* NPC )
+ {
++	LoadNPCCompleteStruct Complete( TotalCount == ( ID + 1 ) );
++
+     //BaseItemObject* LNPCObj = BaseItemObject::GetObjByDBID( NPC->d)
+     BaseItemObject* LNPCObj = Global::SearchNpcDBID( NPC->DBID );
+ 	int ItemID = -1;
+diff --git a/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.h b/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.h
+index c99fabc..59c9c0c 100644
+--- a/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.h
++++ b/SourceCodeVS2019/Server/NetGameServer/NetWalker_Member/Net_DCBase/Net_DCBaseChild.h
+@@ -9,6 +9,9 @@ class Net_DCBaseChild : public Net_DCBase
+ 	static int      _CheckLoadNPC		( SchedularInfo* Obj , void* InputClass );   //�ˬd�O�_�i�H���JNPC
+ 
+ public:
++	// Fills an instance room. If the monsters of the zone are not loaded yet, it is filled as soon as they are.
++	static void CopyRoomMonsterWhenLoaded( int FromRoomID , int ToRoomID );
++	static void CopyWaitingRooms( );
+ //--------------------------------------------------------------------------------------------
+ 	static bool Init();
+ 	static bool Release();
+diff --git a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Application.hpp b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Application.hpp
+index ce01cdb..c83b625 100644
+--- a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Application.hpp
++++ b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Application.hpp
+@@ -535,6 +535,9 @@ private:
+     std::filesystem::path loginFile() const;
+     bool loginCurrentWdb(std::string& relative, std::string& error) const;
+     void testLoginScene();
++    void loginShowcase();
++    void mapPictures();
++    bool scrollLoginEnd = false;
+     // The editable region follows the user through a working copy of the world.
+     std::filesystem::path worldOriginal, worldCopyFile;
+     bool worldEdited = false;
+diff --git a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/ApplicationWorld.cpp b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/ApplicationWorld.cpp
+index aab1cd6..cfc1dec 100644
+--- a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/ApplicationWorld.cpp
++++ b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/ApplicationWorld.cpp
+@@ -40,7 +40,14 @@ void Application::updateWorldStream() {
+     }
+     if(world->ready) state.farPlane=world->effectiveDistance+1;
+     while(!world->messages.empty()) {
+-        log(L"Weltansicht: "+wide(world->messages.front()),1);world->messages.pop_front();
++        // Some game maps carry resource names in the old Chinese code page (950), not in UTF-8.
++        const auto& message=world->messages.front();std::wstring text;
++        try{text=wide(message);}
++        catch(const std::exception&) {
++            text.resize(message.size());
++            text.resize(size_t(std::max(0,MultiByteToWideChar(950,0,message.data(),int(message.size()),text.data(),int(text.size())))));
++        }
++        log(L"Weltansicht: "+text,1);world->messages.pop_front();
+     }
+     // Lift the initial camera above the actual loaded terrain once it arrives.
+     if(state.worldStream && world->cameraPlaced && world->adjustInitialHeight) {
+diff --git a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LocalizationData.hpp b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LocalizationData.hpp
+index 4299b8e..e31f5be 100644
+--- a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LocalizationData.hpp
++++ b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LocalizationData.hpp
+@@ -969,5 +969,32 @@ static constexpr Message catalog[] = {
+     {"Blickrichtung", "Facing", "Bakış yönü"},
+     {"Noch keine Keyframes.", "No keyframes yet.", "Henüz anahtar kare yok."},
+     {"Noch nicht platziert.", "Not placed yet.", "Henüz yerleştirilmedi."},
++    {"Vor dem Login steht die Kamera auf Keyframe 1. Nach dem Login fliegt sie alle Keyframes ab und endet beim Charakter.", "Before the login the camera stands on keyframe 1. After the login it flies through all keyframes and ends at the character.", "Girişten önce kamera 1. anahtar karede durur. Girişten sonra tüm anahtar karelerden geçer ve karakterde biter."},
++    {"Kamera mit WASD und rechter Maustaste einrichten, dann übernehmen. Der Blickpunkt ist die Bildmitte.", "Set up the camera with WASD and the right mouse button, then take it over. The look-at point is the centre of the view.", "Kamerayı WASD ve sağ fare tuşuyla ayarlayın, sonra alın. Bakış noktası görünümün ortasıdır."},
++    {"Flugbahn begradigen", "Straighten flight path", "Uçuş yolunu düzelt"},
++    {"Gleiche Ansichten, aber die Kamera fliegt gerade von Punkt zu Punkt statt um weit entfernte Blickpunkte zu schwenken.", "Same views, but the camera flies straight from point to point instead of swinging around distant look-at points.", "Aynı görünümler, ancak kamera uzak bakış noktalarının çevresinde dönmek yerine noktadan noktaya düz uçar."},
++    {"Flüssiger Kurvenflug", "Smooth curved flight", "Akıcı kavisli uçuş"},
++    {"Eine durchgehende Kurve durch alle Punkte: kein Anhalten an den Keyframes, gebremst wird nur am Anfang und am Ende des Flugs.", "One continuous curve through all points: no stop at the keyframes, it only slows down at the start and the end of the flight.", "Tüm noktalardan geçen kesintisiz bir eğri: anahtar karelerde durmaz, yalnızca uçuşun başında ve sonunda yavaşlar."},
++    {"Sanftes Anfahren und Abbremsen zwischen den Keyframes statt gleichförmiger Bewegung.", "Eases in and out between the keyframes instead of moving at constant speed.", "Sabit hız yerine anahtar kareler arasında yumuşak hızlanma ve yavaşlama."},
++    {"Haltung", "Pose", "Duruş"},
++    {"Figur im Bild ziehen: verschieben · Pfeilspitze ziehen: drehen", "Drag the figure in the view: move · drag the arrow tip: turn", "Görünümde figürü sürükle: taşı · ok ucunu sürükle: döndür"},
++    {"Letzter Keyframe: Blick von vorn auf Brusthöhe, 30 Einheiten Abstand wie in den Original-Szenen.", "Last keyframe: view from the front at chest height, 30 units away as in the original scenes.", "Son anahtar kare: göğüs hizasında önden görünüm, özgün sahnelerdeki gibi 30 birim uzaklık."},
++    {"Schaltet die eigene Szene ab (loginscene.ini.off). Der Client zeigt dann wieder seine eingebaute Szene.", "Switches your own scene off (loginscene.ini.off). The client then shows its built-in scene again.", "Kendi sahnenizi kapatır (loginscene.ini.off). İstemci yeniden yerleşik sahnesini gösterir."},
++    {"Stehen", "Stand", "Ayakta"},
++    {"Sitzen (Boden)", "Sit (ground)", "Otur (yer)"},
++    {"Sitzen (Stuhl)", "Sit (chair)", "Otur (sandalye)"},
++    {"Schlafen", "Sleep", "Uyu"},
++    {"Handwerk", "Craft", "Zanaat"},
++    {"Tanzen", "Dance", "Dans"},
++    {"Gitarre spielen", "Play guitar", "Gitar çal"},
++    {"Saxophon spielen", "Play saxophone", "Saksafon çal"},
++    {"Tamburin spielen", "Play tambourine", "Tef çal"},
++    {"Nachdenken", "Think", "Düşün"},
++    {"Winken", "Wave", "El salla"},
++    {"Salutieren", "Salute", "Selam ver"},
++    {"Strecken", "Stretch", "Gerin"},
++    {"Filtern", "Filter", "Filtrele"},
++    {"%d × %d Kartenabschnitte", "%d × %d map sections", "%d × %d harita bölümü"},
++    {"Ansicht geladen", "View loaded", "Görünüm yüklendi"},
+     {"Noch keine Karte festgelegt", "No map chosen yet", "Henüz harita seçilmedi"},
+ };
+diff --git a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LoginSceneTool.cpp b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LoginSceneTool.cpp
+index 47def03..2496f6c 100644
+--- a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LoginSceneTool.cpp
++++ b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/LoginSceneTool.cpp
+@@ -629,9 +629,129 @@ void Application::shellLoginSceneWindow() {
+         ImGui::TextWrapped("%s", loginNote.c_str());
+         ImGui::PopStyleColor();
+     }
++    if (scrollLoginEnd) ImGui::SetScrollHereY(1.f);
+     ImGui::End();
+ }
+ 
++// Pictures for the documentation (--login-showcase): opens the scene the game uses now, saves the editor
++// with its window in English and every frame of the flight to Reports\LoginShowcase. Changes no game file.
++void Application::loginShowcase() {
++    auto folder = root / L"Reports" / L"LoginShowcase";
++    std::filesystem::create_directories(folder);
++    loc::setLanguage(loc::Language::English);
++    loginOpen = loginMarkers = true;
++    loginLoad();
++    loginNote.clear();
++    if (loginScene.wdb.empty() || loginScene.keys.empty()) throw std::runtime_error("No login scene in the game folder");
++    openWorldStream(resourceRoot / wide(loginScene.wdb));
++    auto world = state.worldStream;
++    world->cameraPlaced = true;
++    world->adjustInitialHeight = false;
++    state.farPlane = 6000;
++    auto look = [&](XMFLOAT3 eye, XMFLOAT3 at) {
++        XMFLOAT3 d{at.x - eye.x, at.y - eye.y, at.z - eye.z};
++        state.camera = eye;
++        state.yaw = std::atan2(d.x, d.z);
++        state.pitch = std::atan2(d.y, std::hypot(d.x, d.z));
++    };
++    auto settle = [&](int seconds) {
++        auto until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
++        for (int quiet = 0; quiet < 40 && std::chrono::steady_clock::now() < until; Sleep(10)) {
++            updateWorldStream();
++            updateLoginFigure();
++            quiet = world->ready && !world->busy ? quiet + 1 : 0;
++        }
++    };
++    auto pump = [&](int count) { for (int i = 0; i < count; ++i) { frame(); drainCommands(); } };
++    auto first = loginEye(loginScene.keys.front()), feet = loginScene.player;
++    XMFLOAT3 middle{(first.x + feet.x) * .5f, (first.y + feet.y) * .5f, (first.z + feet.z) * .5f};
++    float span = std::hypot(first.x - feet.x, first.z - feet.z);
++    XMFLOAT3 along{(feet.x - first.x) / span, 0, (feet.z - first.z) / span};
++    look(first, middle);
++    settle(25);
++    pump(4);
++    ImGui::SetWindowPos(loc::label("Login-Szene"), ImVec2(20 * dpi, 90 * dpi));
++    // The whole flight from both sides and from behind the character.
++    for (int side = 0; side < 3; ++side) {
++        float s = side == 0 ? 1.f : -1.f;
++        XMFLOAT3 eye = side < 2 ? XMFLOAT3{middle.x + along.z * s * span * .75f, middle.y + span * .35f, middle.z - along.x * s * span * .75f}
++                                : XMFLOAT3{feet.x + along.x * 60, feet.y + 70, feet.z + along.z * 60};
++        look(eye, middle);
++        settle(6);
++        pump(4);
++        captureUI(folder / (L"overview" + std::to_wstring(side) + L".png"));
++    }
++    // The end of the flight and the character from closer by.
++    XMFLOAT3 end = loginEye(loginScene.keys.back());
++    XMFLOAT3 front{end.x - feet.x, 0, end.z - feet.z};
++    look({feet.x + front.x * .9f - 14, feet.y + 13, feet.z + front.z * .9f}, {feet.x - 9, feet.y + 5, feet.z});
++    settle(6);
++    pump(4);
++    ImGui::SetWindowSize(loc::label("Login-Szene"), ImVec2(560 * dpi, 860 * dpi));
++    scrollLoginEnd = true;
++    pump(3);
++    captureUI(folder / L"character.png");
++    scrollLoginEnd = false;
++    loginMarkers = false;
++    pump(2);
++    // The flight as the player sees it: the figure stays, the marks do not.
++    int number = 0;
++    loginPlayback.start(loginScene);
++    while (loginPlayback.active() && number < 400) {
++        XMFLOAT3 eye, target;
++        for (int step = 0; step < 5; ++step) loginPlayback.step(1.f / 60.f, eye, target);
++        look(eye, target);
++        for (int i = 0; i < 3; ++i) updateWorldStream();
++        loginMarkers = true;
++        updateLoginFigure();
++        loginMarkers = false;
++        renderer.render(state, elapsed + number / 12.f);
++        wchar_t name[32];
++        swprintf(name, 32, L"flight_%03d.png", number++);
++        renderer.screenshot(folder / name);
++    }
++    writeReport("LoginShowcase.json", Json(Json::Object{{"frames", double(number)}, {"keys", double(loginScene.keys.size())},
++        {"seconds", loginPlayback.elapsed}, {"map", loginScene.wdb}, {"assets", double(world->assets.size())}}).dump());
++}
++
++// Pictures of game maps for the documentation (--map-pictures). Reports\MapPictures\list.txt holds one view
++// point per line: name, map file relative to the resource folder, x y z, separated by "|" and spaces.
++// Every point is saved in six directions.
++void Application::mapPictures() {
++    auto folder = root / L"Reports" / L"MapPictures";
++    std::ifstream list(folder / L"list.txt");
++    std::string line, open;
++    while (std::getline(list, line)) {
++        if (!line.empty() && line.back() == '\r') line.pop_back();
++        auto a = line.find('|'), b = line.find('|', a + 1);
++        if (a == std::string::npos || b == std::string::npos) continue;
++        auto name = line.substr(0, a), map = line.substr(a + 1, b - a - 1);
++        XMFLOAT3 eye{};
++        if (sscanf_s(line.c_str() + b + 1, "%f %f %f", &eye.x, &eye.y, &eye.z) != 3) continue;
++        if (map != open) {
++            if (!open.empty()) command("world:close");
++            openWorldStream(resourceRoot / wide(map));
++            open = map;
++        }
++        auto world = state.worldStream;
++        world->cameraPlaced = true;
++        world->adjustInitialHeight = false;
++        state.camera = eye;
++        state.farPlane = 4000;
++        for (int view = 0; view < 6; ++view) {
++            state.yaw = view * XM_PI / 3;
++            state.pitch = -.12f;
++            auto until = std::chrono::steady_clock::now() + std::chrono::seconds(view ? 3 : 20);
++            for (int quiet = 0; quiet < 30 && std::chrono::steady_clock::now() < until; Sleep(8)) {
++                updateWorldStream();
++                quiet = world->ready && !world->busy ? quiet + 1 : 0;
++            }
++            renderer.render(state, elapsed);
++            renderer.screenshot(folder / (wide(name) + L"_" + std::to_wstring(view) + L".png"));
++        }
++    }
++}
++
+ void Application::testLoginScene() {
+     auto check = [](bool condition, const std::string& text) { if (!condition) throw std::runtime_error(text); };
+     auto within = [](float a, float b, float tolerance) { return std::abs(a - b) <= tolerance; };
+diff --git a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Main.cpp b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Main.cpp
+index 1f2efab..27034d7 100644
+--- a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Main.cpp
++++ b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Main.cpp
+@@ -143,6 +143,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+     test |= count == 2 && std::wstring(args[1]) == L"--new-map-test";
+     test |= count == 2 && std::wstring(args[1]) == L"--spawn-test";
+     test |= count == 2 && std::wstring(args[1]) == L"--login-scene-test";
++    test |= count == 2 && std::wstring(args[1]) == L"--login-showcase";
++    test |= count == 2 && std::wstring(args[1]) == L"--map-pictures";
+     test |= count == 2 && std::wstring(args[1]) == L"--skybox-test";
+     test |= count == 2 && std::wstring(args[1]) == L"--shell-test";
+     test |= count == 2 && std::wstring(args[1]) == L"--path-settings-test";
+diff --git a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Renderer.cpp b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Renderer.cpp
+index 089163c..eac6aec 100644
+--- a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Renderer.cpp
++++ b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/Renderer.cpp
+@@ -643,7 +643,8 @@ void Renderer::render(State& s, float time) {
+         placement = s.placementObject(s.hit);
+         visibleObjects.push_back(&placement);
+     }
+-    if (!drawingStream && s.workspace == "Map" && loginFigureShow && loginFigureAsset)
++    // In the world view as well: the login scene is usually set up there.
++    if (s.workspace == "Map" && loginFigureShow && loginFigureAsset)
+         visibleObjects.push_back(&loginFigureObject);
+     // Keep editable objects at their original indices for selection and gizmos.
+     // Baseline IDs also suppress deleted originals; their source copies must not reappear.
+@@ -677,9 +678,9 @@ void Renderer::render(State& s, float time) {
+             const auto& o = *visibleObjects[oi];
+             if (!o.visible)
+                 continue;
+-            bool sourceObject=drawingStream || oi>=contextStart;
+-            const auto& objectAssets=sourceObject ? activeStream->assets : drawAssets;
+             bool loginFigure = &o == &loginFigureObject;
++            bool sourceObject=!loginFigure && (drawingStream || oi>=contextStart);
++            const auto& objectAssets=sourceObject ? activeStream->assets : drawAssets;
+             auto found = objectAssets.find(o.asset);
+             if (!loginFigure && found == objectAssets.end())
+                 continue;
+diff --git a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/SelfTest.cpp b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/SelfTest.cpp
+index ad9ccc7..e11f753 100644
+--- a/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/SelfTest.cpp
++++ b/SourceCodeVS2019/Tools/CreatorStudio40Standalone/src/SelfTest.cpp
+@@ -153,6 +153,16 @@ void Application::selfTest() {
+         catch(const std::exception& e){writeReport("SkyboxTests.failed.txt",e.what());PostQuitMessage(1);}
+         return;
+     }
++    if(wcsstr(GetCommandLineW(),L"--map-pictures")) {
++        try{mapPictures();PostQuitMessage(0);}
++        catch(const std::exception& ex){writeReport("MapPictures.failed.txt",ex.what());PostQuitMessage(2);}
++        return;
++    }
++    if(wcsstr(GetCommandLineW(),L"--login-showcase")) {
++        try{loginShowcase();PostQuitMessage(0);}
++        catch(const std::exception& ex){writeReport("LoginShowcase.failed.txt",ex.what());PostQuitMessage(2);}
++        return;
++    }
+     if(wcsstr(GetCommandLineW(),L"--login-scene-test")) {
+         try{testLoginScene();PostQuitMessage(0);}
+         catch(const std::exception& e){writeReport("LoginSceneTests.failed.txt",e.what());PostQuitMessage(1);}
+diff --git a/SourceCodeVS2019/Tools/ServerInstall/Build.ps1 b/SourceCodeVS2019/Tools/ServerInstall/Build.ps1
+index f136185..bccf8d5 100644
+--- a/SourceCodeVS2019/Tools/ServerInstall/Build.ps1
++++ b/SourceCodeVS2019/Tools/ServerInstall/Build.ps1
+@@ -23,12 +23,12 @@ if (-not (Test-Path $sql)) { throw "SQL script not found: $sql" }
+ $obj = Join-Path $here "obj"
+ New-Item -ItemType Directory -Force $obj | Out-Null
+ $tmpOut = Join-Path $obj "ServerInstall.exe"
+-$refs = "mscorlib","System","System.Core","System.Data","System.Drawing","System.Windows.Forms","System.ServiceProcess","System.Security","System.IO.Compression","Microsoft.CSharp" |
++$refs = "mscorlib","System","System.Core","System.Data","System.Drawing","System.Windows.Forms","System.ServiceProcess","System.Security","System.IO.Compression","System.Xml","System.Xml.Linq","Microsoft.CSharp" |
+     ForEach-Object { "/reference:`"$ref\$_.dll`"" }
+ 
+ $args = @("/nologo", "/noconfig", "/nostdlib+", "/target:winexe", "/platform:x64", "/optimize+", "/langversion:latest", "/warn:4",
+           "/out:`"$tmpOut`"", "/win32manifest:`"$here\app.manifest`"", "/win32icon:`"$here\ServerInstall.ico`"",
+-          "/resource:`"$sql`",Setup-Extended-Databases.sql", "/resource:`"$here\ServerInstall_logo.png`",logo.png") + $refs + (Get-ChildItem "$here\src\*.cs" | ForEach-Object { "`"$($_.FullName)`"" })
++          "/resource:`"$sql`",Setup-Extended-Databases.sql", "/resource:`"$here\ServerInstall_logo.png`",logo.png", "/resource:`"$here\content\Content-1.1.zip`",content.zip", "/resource:`"$here\ImageHost\imagehost.exe`",imagehost.exe") + $refs + (Get-ChildItem "$here\src\*.cs" | ForEach-Object { "`"$($_.FullName)`"" })
+ & $csc @args
+ if ($LASTEXITCODE -ne 0) { throw "Build failed." }
+ Copy-Item $tmpOut $Out -Force
+diff --git a/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt b/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
+index 401f7af..5eaca7c 100644
+--- a/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
++++ b/SourceCodeVS2019/Tools/ServerInstall/package-excludes.txt
+@@ -14,6 +14,13 @@ Server\RuneGr2Cache\
+ ServerBG\RuneGr2Cache\
+ Setup\
+ Resource\*.lnk
++# local git history and backups (contain official game data)
++Resource\.git\
++Resource\.gitignore
++_Sicherung-vor-Update-2026-12-24\
++_Sicherung-Zone184-2026-12-25\
++_Sicherung-GM-Skill-2026-12-25\
++Resource\_ClientBackups\
+ 
+ # developer folder: videos, editor settings, build output (all of it is created again by a build)
+ @dev\Videos\
+diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs b/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
+index 18eeaef..c4aee48 100644
+--- a/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
++++ b/SourceCodeVS2019/Tools/ServerInstall/src/Engine.cs
+@@ -26,6 +26,7 @@ namespace ServerInstall
+     {
+         public string Root;
+         public string Package = "";          // folder with Game.manifest; "" = the game files are already in Root
++        public bool Online;                  // the volumes are loaded from GitHub into <Root>\_Package
+         public string DevRoot = @"C:\" + Engine.DevFolder;   // developer folder from the package (fixed: build scripts use this path)
+         public string ProjectName = Engine.DefaultName;
+         public string Account = "";
+@@ -243,6 +244,7 @@ namespace ServerInstall
+             var marker = Path.Combine(S.Root, @"Setup\package.id");
+             var done = File.Exists(marker) ? File.ReadAllText(marker).Trim() : "";
+             var m = Manifest.Read(S.Package);
++            if (S.Online && m != null && done != m.Id) LoadPackage(m);
+             if (m == null)
+             {
+                 if (done == "") throw new StepFailed(T.F("e.pkgnone", S.Package));
+@@ -295,9 +297,39 @@ namespace ServerInstall
+             });
+             Directory.CreateDirectory(Path.GetDirectoryName(marker));
+             File.WriteAllText(marker, m.Id);
++            if (S.Online) foreach (var v in m.Volumes) try { File.Delete(Path.Combine(S.Package, v.Name)); } catch { }   // loaded by us and unpacked
+             Write("Unpacked " + m.Files + " files (" + Gb(m.Bytes) + " GB) in " + (int)(DateTime.Now - t0).TotalMinutes + " min.");
+             CopySelf();
+             Detail(T.F("st.files.ok", Gb(m.Bytes)));
++        }
++
++        /// <summary>Two volumes at a time from the GitHub release; what is already there is kept.</summary>
++        void LoadPackage(Manifest m)
++        {
++            var dir = Path.Combine(S.Root, "_Package");
++            var need = m.SpaceNeeded(S.Root, S.DevRoot);
++            foreach (var d in need)
++            {
++                long free = new DriveInfo(d.Key).AvailableFreeSpace, want = d.Value;
++                if (string.Equals(d.Key, Path.GetPathRoot(Path.GetFullPath(S.Root)), StringComparison.OrdinalIgnoreCase)) want += m.PackedBytes - (Directory.Exists(dir) ? new DirectoryInfo(dir).GetFiles().Sum(f => f.Length) : 0);
++                if (free < want) throw new StepFailed(T.F("e.disk2", d.Key, Gb(free), Gb(want)));
++            }
++            Directory.CreateDirectory(dir);
++            if (!string.Equals(S.Package, dir, StringComparison.OrdinalIgnoreCase)) File.Copy(Path.Combine(S.Package, Manifest.FileName), Path.Combine(dir, Manifest.FileName), true);
++            S.Package = dir;
++            var got = new long[m.Volumes.Count];
++            ServicePointManager.DefaultConnectionLimit = Math.Max(8, ServicePointManager.DefaultConnectionLimit);
++            Doing(T.F("a.load", "0.0", Gb(m.PackedBytes)), 0);
++            try
++            {
++                System.Threading.Tasks.Parallel.For(0, got.Length, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 2 }, i =>
++                {
++                    Online.Volume(dir, m.Volumes[i], n => { got[i] = n; long all = got.Sum(); Progress(T.F("a.load", Gb(all), Gb(m.PackedBytes)), 0.0); });
++                    got[i] = m.Volumes[i].Size;
++                });
++            }
++            catch (AggregateException ex) { throw ex.Flatten().InnerExceptions.OrderBy(e => e is StepFailed ? 0 : 1).First(); }
++            Write("Package loaded: " + Gb(m.PackedBytes) + " GB");
+         }
+ 
+         static string Gb(long bytes) { return (bytes / (1024.0 * 1024 * 1024)).ToString("0.0"); }
+diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs b/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
+index 5e2d2fc..9922882 100644
+--- a/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
++++ b/SourceCodeVS2019/Tools/ServerInstall/src/MainForm.cs
+@@ -148,6 +148,7 @@ namespace ServerInstall
+         void Secondary()
+         {
+             if (page == 1) { ReadSettings(false); Show(0); }
++            else if (page == 0) OpenContent(ContentRoot(), S.Slot == 0 ? S.DevRoot : Engine.SlotDevRoot(0));
+             else if (page == 3 && !success) OpenLog();
+             else if (page == 3 && success) OpenMonitor();
+         }
+@@ -159,6 +160,8 @@ namespace ServerInstall
+             title.Text = T.Get("w.title");
+             sub.Text = T.Get(PackageMode ? "w.pkg.sub" : "w.sub");
+             primary.Text = T.Get("btn.next");
++            secondary.Text = T.Get("c.open");
++            secondary.Visible = ContentRoot() != null;
+ 
+             if (existingRoot != null && PackageMode)
+             {
+@@ -269,6 +272,21 @@ namespace ServerInstall
+ 
+         // package mode: the game is unpacked from Game.0xx next to the exe
+         Manifest manifest;
++
++        /// <summary>The installed server this program can add content to, or null.</summary>
++        string ContentRoot()
++        {
++            if (!PackageMode && File.Exists(Path.Combine(S.Root, @"Server\Global.ini"))) return S.Root;
++            var r = Engine.ExistingRoot();
++            return r != null && File.Exists(Path.Combine(r, @"Server\Global.ini")) ? r : null;
++        }
++
++        void OpenContent(string root, string dev)
++        {
++            Hide();
++            using (var f = new ContentForm(root, dev)) f.ShowDialog();
++            Show();
++        }
+         bool PackageMode { get { if (manifest == null && !string.IsNullOrEmpty(S.Package)) manifest = Manifest.Read(S.Package); return manifest != null; } }
+         TextBox tTarget;
+         Label lTarget;
+@@ -335,7 +353,7 @@ namespace ServerInstall
+                 }
+                 var text = string.Join(" · ", parts);
+                 if (File.Exists(Path.Combine(path, @"Server\Global.ini"))) text += "\n" + T.Get("w.targetold");
+-                else text += "\n" + T.Get("w.time2");
++                else text += "\n" + (S.Online ? T.F("w.online", (manifest.PackedBytes / gb).ToString("0.0")) : T.Get("w.time2"));
+                 lTarget.ForeColor = Theme.Dim;
+                 lTarget.Text = text;
+                 primary.Enabled = true;
+@@ -666,6 +684,11 @@ namespace ServerInstall
+             }
+             var folder = Theme.Link(content, T.Get("btn.folder"), 0, Math.Max(y + 6, 330), 200);
+             folder.LinkClicked += (s, e) => Process.Start("explorer.exe", "\"" + S.Root + "\"");
++            if (engine != null && !engine.NeedsReboot)
++            {
++                var more = Theme.Link(content, T.Get("c.open"), 440, folder.Top, 160);
++                more.LinkClicked += (s, e) => OpenContent(S.Root, S.DevRoot);
++            }
+             if (hasDev)
+             {
+                 var devFolder = Theme.Link(content, T.Get("btn.devfolder"), 220, folder.Top, 220);
+diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs b/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
+index f7d37bc..45be40a 100644
+--- a/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
++++ b/SourceCodeVS2019/Tools/ServerInstall/src/Program.cs
+@@ -5,8 +5,8 @@ using System.Windows.Forms;
+ 
+ [assembly: System.Reflection.AssemblyTitle("Runes of Magic Dev Server Install")]
+ [assembly: System.Reflection.AssemblyProduct("Runes of Magic Dev Server Install")]
+-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
++[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
++[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+ 
+ namespace ServerInstall
+ {
+@@ -30,6 +30,15 @@ namespace ServerInstall
+           ServerInstall.exe --pack SOURCE OUTDIR [--volume-mb 4000] [--add FOLDER=TARGET] [--exclude PATTERN] [--name "PROJECT NAME"]
+                             builds the game package Game.001.. + Game.manifest; progress in OUTDIR\pack.log
+ 
++          ServerInstall.exe --content [--root GAME]    choose content for an installed server (zones, quests, items, our own additions)
++          ServerInstall.exe --content-install UNITS [--root GAME] [--dev-root DIR] [--source OFFICIALGAME] [--no-sql]
++                                                 without a window: UNITS = all | own | names separated by commas (see --content-list),
++                                                 row:table.db:ID for single entries. Default source: the official patch server
++          ServerInstall.exe --content-undo [--root GAME]       takes back the last content installation
++          ServerInstall.exe --content-list FILE  writes the names of all units and how much they contain
++
++          Without Game.manifest next to the exe and without a game folder around it, the package is loaded from GitHub.
++
+           Package mode: when Game.manifest lies next to the exe (and the exe is not inside a game folder), the game is
+           first unpacked into the chosen folder (default C:\Runewaker, --root in unattended mode; --package DIR overrides).
+         */
+@@ -71,6 +80,12 @@ namespace ServerInstall
+ 
+             // package mode: Game.manifest next to the exe and no game folder around it -> unpack into a folder of the user's choice
+             var package = val("--package") ?? (Manifest.Read(exeDir) != null && !File.Exists(Path.Combine(exeDir, @"Server\Global.ini")) ? exeDir : "");
++            bool online = false;
++            if (package == "" && !a.Any(x => x.StartsWith("--content") || x == "--selftest" || x == "--resume" || x == "--test-unpack") && !File.Exists(Path.Combine(val("--root") ?? exeDir, @"Server\Global.ini")))
++            {
++                package = Online.Manifest() ?? "";
++                online = package != "";
++            }
+             var root = val("--root") ?? (package != "" ? @"C:\Runewaker" : exeDir);
+ 
+             if (has("--selftest")) return SelfTest.Run(val("--root") ?? exeDir);
+@@ -80,6 +95,40 @@ namespace ServerInstall
+                 return PackageTest.Run(val("--package") ?? exeDir, val("--test-unpack"),
+                     val("--game-source") ?? @"C:\Runewaker", val("--dev-source") ?? @"C:\" + Engine.DevFolder);
+ 
++            if (a.Any(x => x.StartsWith("--content", StringComparison.OrdinalIgnoreCase)))
++            {
++                var game = val("--root") ?? (File.Exists(Path.Combine(exeDir, @"Server\Global.ini")) ? exeDir : Engine.ExistingRoot() ?? @"C:\Runewaker");
++                var dev = val("--dev-root") ?? @"C:\" + Engine.DevFolder;
++                if (has("--content"))
++                {
++                    Application.EnableVisualStyles();
++                    Application.SetCompatibleTextRenderingDefault(false);
++                    Application.Run(new ContentForm(game, dev));
++                    return 0;
++                }
++                string zip = null;
++                try
++                {
++                    zip = ContentPackage.Extract();
++                    var r = new Recipe(zip);
++                    var groups = r.Tables.Values.SelectMany(t => t.Rows).Select(x => ContentEngine.UnitOf(x.Group)).Concat(r.Files.Select(x => x.Group)).Concat(r.Own.Select(x => x.Unit)).Concat(r.Spawns.Select(x => x[0])).Concat(new[] { "upd_text" })
++                        .Where(x => x != "base" && x != "auto" && x != "map" && x != "wdb").GroupBy(x => x).ToList();
++                    if (val("--content-list") != null) { File.WriteAllLines(val("--content-list"), groups.OrderBy(g => g.Key).Select(g => g.Key + "\t" + g.Count())); return 0; }
++                    var en = new ContentEngine(r) { Game = game, Dev = dev, Source = val("--source") ?? "", NoSql = has("--no-sql"), SqlServer = val("--sql") };
++                    if (val("--database") != null) en.Database = val("--database");
++                    if (val("--global-db") != null) en.GlobalDb = val("--global-db");
++                    en.Log = s => ContentForm.WriteLog(game, s);
++                    if (has("--content-undo")) { en.Undo(); return 0; }
++                    var u = val("--content-install");
++                    if (u == null) return 2;
++                    var names = groups.Select(g => g.Key).ToList();
++                    en.Install(u == "all" ? names : u == "own" ? names.Where(x => x.StartsWith("own_")).ToList() : u.Split(',').ToList());
++                    return 0;
++                }
++                catch (Exception ex) { ContentForm.WriteLog(game, "FAILED: " + (ex is StepFailed ? ex.Message : ex.ToString())); return 1; }
++                finally { try { if (zip != null) File.Delete(zip); } catch { } }
++            }
++
+             // only one ServerInstall at a time: two runs would fight over SQL setup and the databases
+             bool first;
+             single = new System.Threading.Mutex(true, @"Global\RunesOfMagicDev.ServerInstall", out first);
+@@ -95,6 +144,7 @@ namespace ServerInstall
+                 {
+                     Root = root,
+                     Package = package,
++                    Online = online,
+                     DevRoot = val("--dev-root") ?? @"C:\" + Engine.DevFolder,
+                     ProjectName = val("--name") ?? Engine.DefaultName,
+                     Account = val("--account") ?? "",
+@@ -151,7 +201,7 @@ namespace ServerInstall
+                 if (settings == null) resume = false;
+                 else { T.German = settings.German; settings.Root = settings.Root ?? root; }
+             }
+-            if (settings == null) settings = new Settings { Root = root, Package = package };
++            if (settings == null) settings = new Settings { Root = root, Package = package, Online = online };
+             Application.Run(new MainForm(settings, resume));
+             return 0;
+         }
+diff --git a/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs b/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
+index e325981..5acf092 100644
+--- a/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
++++ b/SourceCodeVS2019/Tools/ServerInstall/src/Text.cs
+@@ -1,4 +1,4 @@
+-using System.Collections.Generic;
++﻿using System.Collections.Generic;
+ using System.Globalization;
+ 
+ namespace ServerInstall
+@@ -31,6 +31,123 @@ namespace ServerInstall
+             ["btn.devfolder"]    = new[] { "Open source code folder", "Quellcode-Ordner öffnen" },
+             ["btn.reboot"]       = new[] { "Restart now", "Jetzt neu starten" },
+ 
++            // content selection (zones, quests, items ...)
++            ["c.open"] = new[] { "Choose content …", "Inhalte auswählen …" },
++            ["c.step0"] = new[] { "Source", "Quelle" },
++            ["c.step1"] = new[] { "Choice", "Auswahl" },
++            ["c.step2"] = new[] { "Install", "Installieren" },
++            ["c.p0"] = new[] { "Where does the official content come from?", "Woher kommen die offiziellen Inhalte?" },
++            ["c.p0s"] = new[] { "Our own additions are part of this program. Zones, quests, characters, items and graphics of the current official game are read from the official game itself.", "Unsere eigenen Erweiterungen stecken in diesem Programm. Zonen, Quests, Figuren, Items und Grafiken des aktuellen offiziellen Spiels werden aus dem offiziellen Spiel selbst gelesen." },
++            ["c.p1"] = new[] { "What should be added?", "Was soll dazukommen?" },
++            ["c.window"] = new[] { "Choose contents", "Inhalte auswählen" },
++            ["c.p1s"] = new[] { "Tick whole groups, or open a group (+) and choose single entries. What an entry needs (pictures, effects, loot) is added by itself.", "Hake ganze Gruppen an oder öffne eine Gruppe (+) und wähle einzelne Einträge. Was ein Eintrag braucht (Bilder, Effekte, Beute), kommt automatisch mit." },
++            ["c.p2"] = new[] { "Installing", "Wird installiert" },
++            ["c.p2s"] = new[] { "Everything is prepared first and only then written, with a backup.", "Alles wird erst vorbereitet und dann mit Sicherung geschrieben." },
++            ["c.p3ok"] = new[] { "Done", "Fertig" },
++            ["c.p3oks"] = new[] { "The chosen content is on your server.", "Die gewählten Inhalte sind auf deinem Server." },
++            ["c.p3bad"] = new[] { "That did not work", "Das hat nicht geklappt" },
++            ["c.p3bads"] = new[] { "Nothing was changed on your server.", "An deinem Server wurde nichts geändert." },
++            ["c.net"] = new[] { "From the official patch server (recommended)", "Vom offiziellen Patch-Server (empfohlen)" },
++            ["c.nets"] = new[] { "Only the needed parts are loaded, up to about 1 GB for everything. Nothing else has to be installed.", "Es werden nur die nötigen Teile geladen, für alles zusammen bis etwa 1 GB. Du musst sonst nichts installieren." },
++            ["c.folder"] = new[] { "From my installed official game", "Aus meinem installierten offiziellen Spiel" },
++            ["c.folders"] = new[] { "Folder of the up-to-date game (it contains the folder fdb):", "Ordner des aktuellen Spiels (darin liegt der Ordner fdb):" },
++            ["c.legal"] = new[] { "The official content belongs to its publisher. This program does not contain it; use it only for your own private server.", "Die offiziellen Inhalte gehören dem Publisher. Dieses Programm enthält sie nicht; nutze sie nur für deinen eigenen privaten Server." },
++            ["c.loading"] = new[] { "Reading the list of contents …", "Inhaltsliste wird gelesen …" },
++            ["c.all"] = new[] { "All", "Alles" },
++            ["c.ours"] = new[] { "Only our own additions", "Nur eigene Erweiterungen" },
++            ["c.none"] = new[] { "Nothing", "Nichts" },
++            ["c.find"] = new[] { "Search", "Suche" },
++            ["c.hits"] = new[] { "Search: {0} hits for \"{1}\"", "Suche: {0} Treffer für „{1}“" },
++            ["c.hint"] = new[] { "Nothing chosen yet.", "Noch nichts gewählt." },
++            ["c.count"] = new[] { "Chosen: {0} groups, {1} single entries", "Gewählt: {0} Gruppen, {1} einzelne Einträge" },
++            ["c.nothing"] = new[] { "Please choose something first.", "Bitte wähle erst etwas aus." },
++            ["c.installed"] = new[] { "installed", "installiert" },
++            ["c.noname"] = new[] { "(no name)", "(ohne Namen)" },
++            ["c.undo"] = new[] { "Undo last change", "Letzte Änderung zurücknehmen" },
++            ["c.undoask"] = new[] { "Take back the content installation of {0}? Files and database rows go back to the state before it.", "Die Installation der Inhalte vom {0} zurücknehmen? Dateien und Datenbank-Zeilen kommen auf den Stand davor." },
++            ["c.cancel"] = new[] { "Cancel", "Abbrechen" },
++            ["c.cancelled"] = new[] { "Cancelled. Nothing was changed.", "Abgebrochen. Es wurde nichts geändert." },
++            ["c.after"] = new[] { "Start the servers again so that they read the new tables. New zones appear in the Server Monitor after the controller service has been restarted (or the PC).", "Starte die Server neu, damit sie die neuen Tabellen lesen. Neue Zonen erscheinen im Server-Monitor, wenn der Controller-Dienst (oder der PC) neu gestartet wurde." },
++            ["c.notes"] = new[] { "Notes:", "Hinweise:" },
++            ["c.g.own"] = new[] { "Our own additions", "Eigene Erweiterungen" },
++            ["c.g.zones"] = new[] { "Zones and dungeons", "Zonen und Dungeons" },
++            ["c.g.quests"] = new[] { "Quests and quest characters", "Quests und Questfiguren" },
++            ["c.g.npc"] = new[] { "Monsters and characters", "Monster und Figuren" },
++            ["c.g.items"] = new[] { "Items", "Items" },
++            ["c.g.skills"] = new[] { "Skills and effects", "Skills und Effekte" },
++            ["c.g.upd"] = new[] { "Bring existing content up to date", "Vorhandenes auf den neuesten Stand bringen" },
++            ["c.g.gfx"] = new[] { "Graphics, sound and windows", "Grafik, Ton und Fenster" },
++            ["c.own_client"] = new[] { "Real HP in the tooltip, macro window fix (new Client.exe)", "Echte HP im Tooltip, Makro-Fenster repariert (neue Client.exe)" },
++            ["c.own_fights"] = new[] { "Boss fights of the Sun Temple, improved BossForge", "Bosskämpfe im Sonnentempel, verbessertes BossForge" },
++            ["c.g.fill"] = new[] { "Filled zones: people, monsters, quest scripts", "Gefüllte Zonen: Figuren, Monster, Quest-Skripte" },
++            ["c.fill"] = new[] { "{0}  ·  Zone {1}: {2} figures", "{0}  ·  Zone {1}: {2} Figuren" },
++            ["c.own_gm"] = new[] { "GM skill: 20 percent damage per hit", "GM-Skill: 20 Prozent Schaden pro Treffer" },
++            ["c.own_src"] = new[] { "Source code and tools of this update", "Quellcode und Tools dieses Updates" },
++            ["c.questin"] = new[] { "Quests: {0}", "Quests: {0}" },
++            ["c.questother"] = new[] { "Other quests and events", "Andere Quests und Events" },
++            ["c.npc"] = new[] { "New monsters and characters", "Neue Monster und Figuren" },
++            ["c.weapon"] = new[] { "Weapons", "Waffen" },
++            ["c.armor"] = new[] { "Armor and costumes", "Rüstungen und Kostüme" },
++            ["c.item"] = new[] { "Items, mounts, consumables", "Gegenstände, Reittiere, Verbrauchbares" },
++            ["c.recipe"] = new[] { "Recipes", "Rezepte" },
++            ["c.card"] = new[] { "Cards", "Karten" },
++            ["c.suit"] = new[] { "Item sets", "Set-Boni" },
++            ["c.title"] = new[] { "Titles", "Titel" },
++            ["c.skill"] = new[] { "New skills, effects and buffs", "Neue Skills, Effekte und Buffs" },
++            ["c.upd_item"] = new[] { "Items: current values, loot and shops", "Items: aktuelle Werte, Beute und Shops" },
++            ["c.upd_npc"] = new[] { "Monsters and characters: current values", "Monster und Figuren: aktuelle Werte" },
++            ["c.upd_quest"] = new[] { "Quests: current values", "Quests: aktuelle Werte" },
++            ["c.upd_skill"] = new[] { "Skills and classes: current values", "Skills und Klassen: aktuelle Werte" },
++            ["c.upd_zone"] = new[] { "Other zones, training and event maps", "Übrige Zonen, Trainings- und Eventkarten" },
++            ["c.upd_text"] = new[] { "Texts in all languages", "Texte in allen Sprachen" },
++            ["c.upd_system"] = new[] { "Experience, formulas, system values", "Erfahrung, Formeln, Systemwerte" },
++            ["c.gfx_img"] = new[] { "Pictures and textures", "Bilder und Texturen" },
++            ["c.gfx_creature"] = new[] { "Creatures and mounts", "Kreaturen und Reittiere" },
++            ["c.gfx_pc"] = new[] { "Equipment and costumes", "Ausrüstung und Kostüme" },
++            ["c.gfx_fx"] = new[] { "Effects", "Effekte" },
++            ["c.gfx_obj"] = new[] { "Objects and weapons", "Objekte und Waffen" },
++            ["c.gfx_sound"] = new[] { "Sound and music", "Ton und Musik" },
++            ["c.ui"] = new[] { "Windows of the official interface", "Fenster der offiziellen Oberfläche" },
++            ["c.a.source"] = new[] { "Opening the official game", "Offizielles Spiel wird geöffnet" },
++            ["c.a.tables"] = new[] { "Tables: {0} rows", "Tabellen: {0} Zeilen" },
++            ["c.a.texts"] = new[] { "Texts", "Texte" },
++            ["c.a.files"] = new[] { "Files", "Dateien" },
++            ["c.a.filesp"] = new[] { "Files: {0} of {1}, {2} MB read", "Dateien: {0} von {1}, {2} MB gelesen" },
++            ["c.a.map"] = new[] { "Map {0} ({1} MB)", "Karte {0} ({1} MB)" },
++            ["c.a.backup"] = new[] { "Backup", "Sicherung" },
++            ["c.a.sql"] = new[] { "Database", "Datenbank" },
++            ["c.a.sqlp"] = new[] { "Database: {0}", "Datenbank: {0}" },
++            ["c.a.sqltexts"] = new[] { "Database: texts", "Datenbank: Texte" },
++            ["c.a.write"] = new[] { "Writing {0} files", "{0} Dateien werden geschrieben" },
++            ["c.a.undo"] = new[] { "Taking back {0}", "{0} wird zurückgenommen" },
++            ["c.a.undofiles"] = new[] { "Files", "Dateien" },
++            ["c.a.done"] = new[] { "Done", "Fertig" },
++            ["c.n.changed"] = new[] { "{0}: {1} rows left as they are, because you changed or use these numbers yourself ({2})", "{0}: {1} Zeilen bleiben, wie sie sind, weil du sie selbst geändert hast oder die Nummern nutzt ({2})" },
++            ["c.n.newer"] = new[] { "{0} rows differ from the tested build 6152 (the official game is newer)", "{0} Zeilen weichen vom geprüften Build 6152 ab (das offizielle Spiel ist neuer)" },
++            ["c.n.newerfiles"] = new[] { "{0} files differ from the tested build 6152", "{0} Dateien weichen vom geprüften Build 6152 ab" },
++            ["c.n.texts"] = new[] { "{0} texts left as they are, because you changed them", "{0} Texte bleiben, wie sie sind, weil du sie geändert hast" },
++            ["c.n.files"] = new[] { "{0} files left as they are, because you changed them", "{0} Dateien bleiben, wie sie sind, weil du sie geändert hast" },
++            ["c.n.missing"] = new[] { "{0} files are not in the official game any more: {1}", "{0} Dateien gibt es im offiziellen Spiel nicht mehr: {1}" },
++            ["c.n.kept"] = new[] { "left as it is", "bleibt, wie sie ist" },
++            ["c.n.noxml"] = new[] { "Please add the zones to the controller yourself: {0}", "Bitte trage die Zonen selbst im Controller ein: {0}" },
++            ["c.n.nodev"] = new[] { "Source code folder not found ({0}): only the game was updated", "Quellcode-Ordner nicht gefunden ({0}): Nur das Spiel wurde aktualisiert" },
++            ["c.n.sqlmissing"] = new[] { "{0}: {1} rows are missing in the database and were left out", "{0}: {1} Zeilen fehlen in der Datenbank und wurden ausgelassen" },
++            ["c.n.spawned"] = new[] { "Zone {0} already has characters: nothing placed", "In Zone {0} stehen schon Figuren: Es wurde nichts platziert" },
++            ["c.e.nogame"] = new[] { "No official game found in \"{0}\" (fdb\\data.fdb is missing).", "Kein offizielles Spiel in „{0}“ gefunden (fdb\\data.fdb fehlt)." },
++            ["c.e.nolist"] = new[] { "The official patch server does not answer as expected ({0}). Please choose your installed official game instead.", "Der offizielle Patch-Server antwortet nicht wie erwartet ({0}). Bitte wähle stattdessen dein installiertes offizielles Spiel." },
++            ["c.e.nofile"] = new[] { "The official game does not contain {0}.", "Im offiziellen Spiel fehlt {0}." },
++            ["c.e.download"] = new[] { "Download failed: {0} ({1})", "Download fehlgeschlagen: {0} ({1})" },
++            ["c.e.format"] = new[] { "{0} has an unexpected format.", "{0} hat ein unerwartetes Format." },
++            ["c.e.newer"] = new[] { "The official game changed the layout of {0}. This needs a newer version of this program.", "Das offizielle Spiel hat den Aufbau von {0} geändert. Dafür ist eine neuere Version dieses Programms nötig." },
++            ["c.e.package"] = new[] { "The content package is incomplete: {0}", "Das Inhaltspaket ist unvollständig: {0}" },
++            ["c.e.nodev"] = new[] { "No game server found in {0}.", "Kein Spielserver in {0} gefunden." },
++            ["c.e.running"] = new[] { "Please close {0} first. The game, the editors and the zone and world servers must not run.", "Bitte beende zuerst {0}. Spiel, Editoren sowie Zonen- und World-Server dürfen nicht laufen." },
++            ["c.e.sql"] = new[] { "The database server {0} cannot be reached: {1}", "Der Datenbank-Server {0} ist nicht erreichbar: {1}" },
++            ["c.e.noundo"] = new[] { "There is nothing to take back.", "Es gibt nichts zurückzunehmen." },
++            ["c.e.undosql"] = new[] { "The undo data of {0} is missing in the database.", "Die Rücknahme-Daten von {0} fehlen in der Datenbank." },
++            ["a.load"] = new[] { "Downloading the game from GitHub: {0} of {1} GB", "Spiel wird von GitHub geladen: {0} von {1} GB" },
++            ["w.online"] = new[] { "The game ({0} GB) is loaded from GitHub. An interrupted download continues.", "Das Spiel ({0} GB) wird von GitHub geladen. Ein abgebrochener Download geht weiter." },
++
+             // welcome
+             ["w.title"]          = new[] { "Set up your game server", "Richte deinen Spielserver ein" },
+             ["w.sub"]            = new[] { "This assistant installs and configures everything the server needs. You only enter a game account; the rest runs automatically.",

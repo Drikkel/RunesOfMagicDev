@@ -11,11 +11,14 @@
 [![Install](https://img.shields.io/badge/install-one%20click-0b0b0f?style=for-the-badge&labelColor=1a1a22&color=b8913a)](#-install-in-three-steps)
 [![Source](https://img.shields.io/badge/source-included-0b0b0f?style=for-the-badge&labelColor=1a1a22&color=b8913a)](#-where-to-change-what)
 
-[**⬇ Download**](../../releases/latest) · [**Install**](#-install-in-three-steps) · [**Features**](#-what-is-new) · [**Tools**](#-tools) · [**Code map**](#-where-to-change-what) · [**Full documentation**](DOCUMENTATION.md)
+[**⬇ Download**](../../releases/latest) · [**Install**](#-install-in-three-steps) · [**Features**](#-what-is-new) · [**Tools**](#-tools) · [**Code map**](#-where-to-change-what) · [**Full documentation**](DOCUMENTATION.md) · [**🆕 Update 1.1**](UPDATE.md)
 
 </div>
 
 ---
+
+> [!NOTE]
+> **🆕 [Update 1.1](UPDATE.md) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect and boss fights have to be finished by hand. The download is still v1.0.
 
 ## ✦ What this is
 
@@ -246,6 +249,54 @@ Server GM commands are typed as `/gm ? <command>`; `/gm ? help` lists them. Afte
 
 ---
 
+## 🎬 Login scene creator: animated camera flight
+
+Creator Søul includes a tool to build your **own animated login screen**. Take any game map, set camera points like keyframes in an animation program, put your character at the end, and export. The client then flies the camera through your scene after the login. No source code changes and no client build needed.
+
+<p align="center"><img src="docs/login-scene-flight.gif" alt="Login camera flight: from a fallen golem up to a fortress gate and to the sitting character" width="448"><br><sub>A complete flight made with this tool: 19 keyframes, 11 seconds, character pose "Sit (ground)"</sub></p>
+
+<p align="center"><img src="docs/login-scene-editor.png" alt="Login scene window next to the map with the numbered camera path" width="95%"><br><sub>The numbered blue points are the camera positions, the line is the flight path, the golden mark is the character</sub></p>
+
+**How it plays in the game:** before the login the camera stands still on keyframe 1. After the login it flies through all keyframes and ends at the character.
+
+### Step by step
+
+1. Start Creator Søul and open **World > Game login scene…**
+2. **Map:** click **Choose map…** and then **Open map**, or open a map yourself and click **Use current map**. The map must be inside the `Resource` folder.
+3. **Camera flight:** fly to the first view with **WASD** and the right mouse button, then click **Add camera as keyframe**. Repeat this for every point of the flight.
+4. Set the **duration** in seconds for each keyframe (0.1 to 30). Leave **Smooth curved flight** on for one continuous movement without stops.
+5. **Character:** click **Place in view** and then the ground where it should stand. Drag the figure to move it, drag the arrow tip to turn it. Choose a **pose**.
+6. Click **Final view on the character**. This adds the last keyframe, looking at the character from the front.
+7. Click **Play flight** to check the result.
+8. Click **Export to the game** and restart the client.
+
+<p align="center"><img src="docs/login-scene-character.png" alt="Lower part of the window: keyframes, smooth flight, character position, facing, pose, preview and export" width="85%"><br><sub>Character, pose, preview and export in the lower part of the window</sub></p>
+
+### All controls
+
+| Control | What it does |
+|---|---|
+| **View** | Moves the editor camera to this keyframe |
+| **Take camera** | Overwrites this keyframe with the current camera |
+| **^ / v / x** | Moves the keyframe up or down, or deletes it |
+| **Duration (s)** | Flight time from the previous keyframe to this one |
+| **Spacing** | Distance between the camera and the point it looks at |
+| **Straighten flight path** | Same views, but the camera flies straight from point to point. Use it when the camera swings around |
+| **Smooth curved flight** | One curve through all points; it only slows down at the start and the end |
+| **Smooth transitions** | Only without the curved flight: eases in and out at every keyframe |
+| **Onto the ground / Face the camera** | Puts the character on the floor / turns it to the camera |
+| **Pose** | Stand, sit (ground or chair), sleep, craft, dance, guitar, saxophone, tambourine, think, wave, salute, stretch |
+| **Markers in the view** | Shows or hides the camera path and the character |
+| **Load from the game** | Opens the scene the client uses now |
+| **Built-in scene** | Switches your scene off. The file is renamed to `loginscene.ini.off` and the client shows its original scene again |
+
+Everything is saved in one small text file: `Resource\wdb\login\loginscene.ini`. You can copy it as a backup or share it; the map it uses must exist on the other PC.
+
+> [!TIP]
+> **No models in the view?** Creator Søul reads loose files, but most models are packed in `Resource\fdb`. [`UnpackResources.py`](update-1.1/new-files/SourceCodeVS2019/Tools/CreatorStudio40Standalone/UnpackResources.py) unpacks them into a separate folder (needs Python 3 and up to 30 GB). Copy `model`, `texture`, `motion` and `wdb` from the game folder over it, and select it with **File > Choose resource folder…** The export then goes into that folder, so copy `wdb\login\loginscene.ini` back into the game folder.
+
+---
+
 ## 🛠 Tools
 
 <table>
@@ -262,7 +313,7 @@ Server GM commands are typed as `/gm ? <command>`; `/gm ? help` lists them. Afte
 - Procedural maps and **dungeon generator**
 - Import of **~40 model formats** (FBX, glTF, OBJ, Blender …)
 - **Auto-rig** for humans, dwarves and quadrupeds, then **"Test in game"** in one click
-- **Login scene editor** with camera flights
+- **[Login scene creator](#-login-scene-creator-animated-camera-flight)** with camera flights
 
 📖 [Documentation](DOCUMENTATION.md#31-creator-søul-map-model-and-npc-editor) · 📂 `SourceCodeVS2019\Tools\CreatorStudio40Standalone`
 
@@ -383,7 +434,7 @@ One exception: **Test in game** writes to the `ObjectData` database. It runs `sq
 | Spawn points, paths | Editor metadata | Spawn points and a path graph |
 | Procedural map | Generates a whole map | 8×8 to 32×32 chunks with border mountains, building plots, roads, passes and a reachability check. Reproducible from a seed |
 | Area builder ("Build") | Fills a painted area | Styles: forest, rocks, village, town (optional wall with towers and gates), camp, flora. **Randomize again** rerolls the last build. Rules come from a survey of 71,483 objects in all 12 game worlds; only game models are used |
-| Login scene editor | Authors the login screen | Camera keyframes, character position, pose; writes `Resource\wdb\login\loginscene.ini`, which the client reads at start |
+| [Login scene creator](#-login-scene-creator-animated-camera-flight) | Authors the animated login screen | Camera keyframes, character position, pose; writes `Resource\wdb\login\loginscene.ini`, which the client reads at start |
 | Model import | Brings outside models in | FBX/OBJ via ufbx, glTF/GLB natively, about 40 more formats via Assimp (DAE, 3DS, STL, PLY, X, LWO, MS3D, MD2/MD3/MD5, OFF, 3MF, AC, ASE, X3D …), `.blend`/USD/Alembic via Blender run hidden in the background. Assimp failures retry through Blender. Result is stored as GLB in `Assets` |
 | Export ROS to game | Static model into the game | Writes `model\custom_models\<name>\<name>.ros` and textures to `texture\custom_models\<name>\` |
 | ROS → GLB | Game model to Blender | Menu or command line `--convert-ros` (with optional skeleton and animation) |
@@ -452,12 +503,7 @@ A second click with the same ACT file updates name and size of the same rows ins
 
 <details><summary>4. Edit the login scene</summary>
 
-1. Open the map you want to show (it must lie inside `Resource`).
-2. **World > Game login scene…**, then take over the current map.
-3. Add camera keyframes, each with flight time and distance.
-4. Place the character by clicking on the ground and turn it. Optionally add a closing view on the character.
-5. Play the camera flight. **Straighten flight path** fixes old keyframes. Choose a pose (stand, sit, sleep, craft, dance, instruments, wave …).
-6. Export. It writes `Resource\wdb\login\loginscene.ini`; the client shows it at the next start. **Built-in scene** renames the file to `loginscene.ini.off`.
+See the full guide with pictures: [Login scene creator](#-login-scene-creator-animated-camera-flight).
 
 </details>
 
@@ -1196,7 +1242,7 @@ GM rights needed; the panel sends GM commands to the zone server. Recording smok
 
 | Tab | What it does | How it works |
 |---|---|---|
-| Objekt | Select, move, rotate, place; undo, revert, duplicate | Edits the selected world object live |
+| Objekt | Select, move, rotate, **scale**, place; undo, revert, duplicate | Edits the selected world object live. New in [update 1.1](UPDATE.md#-world-editor-size-and-new-handles): size from 5 % to 2000 % and handles for move, rotate and size |
 | Details | Object details | "Boss fight …" opens BossForge |
 | Wegpunkte | Waypoints | Plan a route, edit order and behaviour per point; "Route speichern" sends the whole route |
 | Erstellen | Create objects | Spawns new objects |
