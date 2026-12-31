@@ -1479,6 +1479,8 @@ Replaces the original ObjectEdit. It edits all game data in the `ObjectData` dat
 - Panels: Categories (31 tables), Objects (search by name or ID), Object, Help, Console.
 - The simple view has four task tabs: Overview & Connect, Edit values, Texts & Preview, Content & History. "Alle Details anzeigen" shows every field.
 - Every column of all 31 tables has a German label and explanation.
+- Choice lists instead of bare number fields wherever the values are known (stat types, classes, races, factions, kill groups, title tabs and groups with the in-game names, NPC courage and escape, quest conditions, guild resources …). Fields that neither server nor client read are marked "ohne Wirkung" (no effect).
+- The NPC table is shown as two categories: **Gegner (Monster)** (faction Monster or Enemy) and **NPCs (friedlich)** (all other factions). New objects get the faction of their list and are exported for all languages.
 - Dropdowns for enums, clickable ID references (index over about 165,000 objects), back button. Chance fields are shown as 0–100 %.
 
 **Features:**
@@ -1519,7 +1521,8 @@ Replaces the original ObjectEdit. It edits all game data in the `ObjectData` dat
   - loot list editor (100 slots; distribute evenly, merge duplicates, trim to 100 %)
   - NPC tools (placed positions, money formula)
 - **Quests:**
-  - chain diagram, givers
+  - quest chain map (tab "Inhalt & Verlauf"): up to 3 steps back and 3 forward, 6 quests per column, click opens a quest, blue line = shown next
+  - givers
   - conditions exactly as the server checks them
   - preview of the four quest windows
   - "Folge-Quest anlegen" (create a follow-up quest)

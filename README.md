@@ -11,14 +11,16 @@
 [![Install](https://img.shields.io/badge/install-one%20click-0b0b0f?style=for-the-badge&labelColor=1a1a22&color=b8913a)](#-install-in-three-steps)
 [![Source](https://img.shields.io/badge/source-included-0b0b0f?style=for-the-badge&labelColor=1a1a22&color=b8913a)](#-where-to-change-what)
 
-[**⬇ Download**](../../releases/latest) · [**Install**](#-install-in-three-steps) · [**Features**](#-what-is-new) · [**Tools**](#-tools) · [**Code map**](#-where-to-change-what) · [**Full documentation**](DOCUMENTATION.md) · [**🆕 Update 1.2**](UPDATE.md)
+[**⬇ Download**](../../releases/latest) · [**Install**](#-install-in-three-steps) · [**Features**](#-what-is-new) · [**Tools**](#-tools) · [**Code map**](#-where-to-change-what) · [**Full documentation**](DOCUMENTATION.md) · [**🆕 Update 1.2.1**](UPDATE.md)
 
 </div>
 
 ---
 
 > [!NOTE]
-> **🆕 [Update 1.2](UPDATE.md) (31 December 2026):** the installer now has an **updater**: **Check for updates** brings an installed setup to the newest version and keeps your own changes. Also fixes for German SQL Servers, the bag window, the login fields and dead targets, and a boss fight channel for GMs (`/bosslog`). **[Get version 1.2](UPDATE.md#-get-it)**.
+> **🆕 [Update 1.2.1](UPDATE.md) (31 December 2026):** no more secondary password when you unlock an item, the chat server starts reliably, GM teleports into instances land on the floor, Mirror World I and II have zone servers, and **Object Søul** gets choice lists instead of bare number fields, a split NPC list (enemies / NPCs) and the **[quest chain map](#-highlight-quest-chain-map)**. In ServerInstall: **Check for updates**.
+>
+> **[Update 1.2](UPDATE.md#update-12) (31 December 2026):** the installer now has an **updater**: **Check for updates** brings an installed setup to the newest version and keeps your own changes. Also fixes for German SQL Servers, the bag window, the login fields and dead targets, and a boss fight channel for GMs (`/bosslog`). **[Get version 1.2](UPDATE.md#-get-it)**.
 >
 > **[Update 1.1](UPDATE.md#update-11-work-in-progress) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect, portals are often missing ([how to add them](PORTALS.md)) and boss fights have to be finished by hand. 
 
@@ -332,7 +334,9 @@ Everything is saved in one small text file: `Resource\wdb\login\loginscene.ini`.
 - All 31 tables with plain-language labels for every column
 - **Skill guide** in 5 questions, readable skill conditions
 - **In-game preview** of descriptions, 3D model thumbnails, animated effects
-- Quest chain diagrams, balancing charts, "where do I get this?"
+- **Quest chain map:** whole quest lines at a glance, one click opens a quest
+- **Choice lists** instead of bare number fields, with the in-game names
+- Balancing charts, "where do I get this?"
 - Bulk edits, CSV import/export, change log with undo
 - 24 languages with optional DeepL translation
 - Export **byte-identical** to the original editor
@@ -614,12 +618,25 @@ There are two steps: first the **SQL connection**, then the **editor account**.
 <td width="50%"><img src="docs/objectsoul-weapon.png" alt="Weapons: link effects on use or on attack"><br><sub>Weapons: link effects on use or on attack</sub></td>
 </tr></table>
 
+#### ⭐ Highlight: quest chain map
+
+<p align="center"><img src="docs/objectsoul-quest-chain.png" alt="Object Søul quest chain map" width="100%"><br><sub>Quest chain of "Deputy Captain Heffner is Looking for You": three quests before it, then the six class lines with their challenges and follow-ups (32 quests)</sub></p>
+
+Open any quest and choose the tab **Inhalt & Verlauf** (content & history). The map shows the whole quest line around it:
+
+- **Left:** the quests it requires, up to three steps back. **Right:** the quests that require it or follow it, up to three steps forward.
+- **Gold box:** the open quest. Each box shows name, level and ID. **Click a box** to open that quest; the map moves along with it.
+- **Blue line:** this quest is offered automatically after the one before is done. **Grey line:** it is only required.
+- Up to six quests per column are drawn; "+3 weitere" (3 more) shows how many branch off beyond that.
+- **Folge-Quest anlegen** (create follow-up quest) copies the quest as a new one that requires it and is shown next, so a chain grows with one click.
+- The map reads the conditions straight from SQL. After you change a condition, it updates itself (or click **Kette neu laden**, reload chain).
+
 #### Features
 
 | Feature | What it does | How it works |
 |---|---|---|
 | Object browser | Categories (31 tables), object list with search by name or ID, object panel, help, console | Simple view with four task tabs; **Alle Details anzeigen** shows every field. Every column has a German label and explanation |
-| Field editing | Edit any value with dropdowns for enums and clickable ID links | Index over about 165,000 objects; back button; chance fields shown as 0–100 % |
+| Field editing | Edit any value with choice lists instead of bare numbers (stat types, classes, races, factions, title tabs with the in-game names, NPC courage and escape, quest conditions …) and clickable ID links | Index over about 165,000 objects; back button; chance fields shown as 0–100 % |
 | Skill guide | Builds or changes a skill in 5 questions: target, effect, link, condition and chance, check and save | Saved atomically with conflict detection; one Ctrl+Z undoes all of it |
 | Effect editor | All effect sections in plain text: values, duration, damage/heal, states, transform/mount, summon and more | Writes the effect row in `ObjectData`; summary is generated from the fields |
 | Skill conditions | All 51 condition types in plain text, 3 groups × 4 effect slots | Explains the server rule "first passing slot per group wins"; checks the server never implemented are marked red |
@@ -633,7 +650,7 @@ There are two steps: first the **SQL connection**, then the **editor account**.
 | Search and bulk edit | Global search (Ctrl+F), filters, bulk set/add/multiply/replace, CSV export and import | Preview before writing; CSV import shows a diff first |
 | Game tables | 48 tables (races, experience, guild …) | **Prüfen** compares with `Resource\data`; **Geänderte übernehmen** writes only what differs |
 | Lua check | Syntax check of all server and client Lua with the game's Lua 5.1 | Problem list: syntax errors, duplicates, missing functions |
-| Quests | Chain diagram, givers, conditions as the server checks them | Preview of the four quest windows; **Folge-Quest anlegen** creates a follow-up quest |
+| Quests | [Quest chain map](#-highlight-quest-chain-map), givers, conditions as the server checks them | Preview of the four quest windows; **Folge-Quest anlegen** creates a follow-up quest |
 | Balancing | Chart of two fields, median, outliers, compare up to 8 objects | Also "Woher bekommt man das?" (drop sources) |
 | Previews | Icons, 3D model thumbnails, animated effect previews | `ModelThumbs.exe` renders models (paperdoll, weapons in hand) |
 | Other tools | Loot list editor (100 slots), NPC tools (positions, money formula), folder tree, system texts | Loot: distribute evenly, merge duplicates, trim to 100 % |
@@ -653,7 +670,7 @@ There are two steps: first the **SQL connection**, then the **editor account**.
 
 <details><summary>2. Create a new NPC</summary>
 
-1. Open the NPC category.
+1. Open the category **Gegner (Monster)** for an enemy or **NPCs (friedlich)** for a peaceful NPC. Both are the same NPC table, split by faction; changing **Fraktion** (faction) moves an entry to the other list.
 2. Click **+ Neu** for an empty NPC, or select an existing NPC and click **Kopieren** to take over its values (choose **alle Felder** or single fields).
 3. Set name, level, model and values. ID fields are clickable links to the referenced object.
 4. Export (step 1 above) and reload.

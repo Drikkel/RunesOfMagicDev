@@ -1,3 +1,34 @@
+# Update 1.2.1
+
+**State: 31 December 2026.** Fixes for the secondary password, the chat server and GM teleports, the mirror worlds, and a lot of new comfort in Object Søul.
+
+## ⬇ Get it
+
+In `C:\Runewaker\ServerInstall.exe` click **Check for updates**, then **Install update**. Or **[download `ServerInstall.exe` v1.2.1](../../releases/latest)**. One update brings every older setup (1.0, 1.1, 1.2) to 1.2.1 (about 635 MB). Stop the servers and close the game and the editors first.
+
+## 🛠 Changes in 1.2.1
+
+- **Fixed:** unlocking a locked item (for example from the item shop) no longer asks for a secondary password. A simple yes/no is enough; afterwards the item can be destroyed.
+- **Fixed:** the chat server stayed on "Starting" when the monitor started all services at once. The monitor now starts the master together with the first services and restarts a service that hangs in "Starting".
+- **Fixed:** GM teleports into instances (`/gm ? zone 141`, middle click on the world map) landed on the roof above the instance. They now land on the floor where the instance's NPCs stand.
+- **Fixed:** the title window had a tab without a name and groups with raw key names. The official names (build 6152) are back.
+- **GM give** (`/gm ? give <id>`) says clearly why it fails: object not known to the server (not exported, or exported for no language) or title already owned.
+- **Mirror World I and II** (zones 215-220) have zone servers: the quest port into them works. The updater adds them to the server controller; restart the controller service afterwards. In the monitor, all mirror worlds are in the group **Event**.
+- **Object Søul:**
+  - ⭐ **[Quest chain map](README.md#-highlight-quest-chain-map):** whole quest lines at a glance, click a box to open the quest.
+  - **Choice lists instead of bare number fields** everywhere the values are known: stat types (with search), title tabs and groups with the in-game names, classes, races, factions, kill groups, NPC courage and escape, quest class and sex conditions, guild resources and more. Fields that neither server nor client read are marked "ohne Wirkung" (no effect).
+  - The NPC table is split into **Gegner (Monster)** and **NPCs (friedlich)**, by faction.
+  - New objects are exported for all languages (before, "+ Neu" could create objects the game never loaded: "Give Error", no tooltip).
+
+<p align="center"><img src="docs/objectsoul-quest-chain.png" alt="Object Søul quest chain map" width="100%"><br><sub>Object Søul: quest chain map</sub></p>
+
+## ⚠ Known problems of 1.2.1
+
+- The quest class and title conditions are not checked by the server (it was never finished in the original code). Object Søul says so next to the fields.
+- The instance floor teleport uses the height of the nearest NPCs. In an instance without NPCs near the target, it falls back to the highest ground.
+
+---
+
 # Update 1.2
 
 **State: 31 December 2026.** From now on, an installed setup updates itself and keeps your own changes.
