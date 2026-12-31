@@ -1,3 +1,49 @@
+# Update 1.2
+
+**State: 31 December 2026.** From now on, an installed setup updates itself and keeps your own changes.
+
+## ⬇ Get it
+
+**[Download `ServerInstall.exe` v1.2](../../releases/latest)** and start it.
+
+| You have | Do this |
+|---|---|
+| **Nothing installed** | Start `ServerInstall.exe` and install as before. Afterwards click **Check for updates** |
+| **Version 1.0 or 1.1** | Stop the servers, close the game and the editors. Start the new `ServerInstall.exe` and click **Check for updates** at the bottom of the first page, then **Install update** |
+
+From now on the link **Check for updates** in `C:\Runewaker\ServerInstall.exe` is enough: it loads only the newest update (version 1.2: about 630 MB).
+
+## 🔄 The updater
+
+- **Your changes stay.** A file is only replaced while it is still exactly as one of our releases left it. A file you changed is kept, and the new version is put next to it as `NAME.update-1.2`. The result page lists these files.
+- **Your setup stays.** Passwords, ports, `Global.ini`, the controller settings, the graphics settings, `ObjectDataEdit.ini` and your databases are never touched.
+- **Data rows:** our own rows (for example the GM skills) are written into the client tables, the texts and the database row by row. Rows you changed stay.
+- **Undo:** every update makes a backup in `C:\Runewaker\_Update`. **Undo last update** restores files and database rows.
+- If the game, an editor or a server is still running from the game or developer folder, the update stops and tells you which one.
+- Without a window: `ServerInstall.exe --update-install`, `--update-undo`. Put `update.txt` and `Update-1.2.001.zip` next to the exe to update without a download.
+- For your own releases: `ServerInstall.exe --make-update VERSION OUTDIR --known known-1.0.tsv …` builds such an update (source and options in `Tools\ServerInstall`).
+
+## 🛠 Changes in 1.2
+
+- **Fixed:** with a German (or other non-English) SQL Server, writes of the servers and editors failed. The logins `romuser` and `UserEdit` now use English date formats; the updater repairs existing setups.
+- **Fixed:** the database backups were not found when the developer folder was `C:\RunesOfMagicDev-2`.
+- **Fixed:** errors in the bag and character window (items with rainbow rarity colour).
+- **Fixed:** the login text fields fit their frames; the sections of the inner bar are gone.
+- **Fixed:** a dead target showed 1 % HP in the target frame and tooltip.
+- **Removed:** the popup "Your computer memory usage has exceeded a healthy level".
+- **New:** boss fight channel for GMs: `/bosslog` shows what happens in every boss fight, also in fights not made with BossForge (casts, buffs, adds, HP steps, scripts, the BossForge plan).
+- **New:** GM skill "GM: 100 Prozent" next to "GM: 20 Prozent" (`/gm ? pcall gm20`).
+- 33 more world maps and new loading screens.
+- New builds of the zone server, client, engine libraries and installer in the developer folder.
+
+## ⚠ Known problems of 1.2
+
+- The updater was tested on copies of a setup, not yet on many different PCs.
+- The boss fight channel and the GM 100 % skill are tested offline, not yet in a long game session.
+- Everything under [known problems of 1.1](#-known-problems) still applies.
+
+---
+
 # Update 1.1 (work in progress)
 
 **State: 26 December 2026.** This page lists everything that changed since [release v1.0](../../releases/tag/v1.0) and shows the exact version diff.

@@ -11,14 +11,16 @@
 [![Install](https://img.shields.io/badge/install-one%20click-0b0b0f?style=for-the-badge&labelColor=1a1a22&color=b8913a)](#-install-in-three-steps)
 [![Source](https://img.shields.io/badge/source-included-0b0b0f?style=for-the-badge&labelColor=1a1a22&color=b8913a)](#-where-to-change-what)
 
-[**⬇ Download**](../../releases/latest) · [**Install**](#-install-in-three-steps) · [**Features**](#-what-is-new) · [**Tools**](#-tools) · [**Code map**](#-where-to-change-what) · [**Full documentation**](DOCUMENTATION.md) · [**🆕 Update 1.1**](UPDATE.md)
+[**⬇ Download**](../../releases/latest) · [**Install**](#-install-in-three-steps) · [**Features**](#-what-is-new) · [**Tools**](#-tools) · [**Code map**](#-where-to-change-what) · [**Full documentation**](DOCUMENTATION.md) · [**🆕 Update 1.2**](UPDATE.md)
 
 </div>
 
 ---
 
 > [!NOTE]
-> **🆕 [Update 1.1](UPDATE.md) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect, portals are often missing ([how to add them](PORTALS.md)) and boss fights have to be finished by hand. **[Get version 1.1](UPDATE.md#-get-it)**.
+> **🆕 [Update 1.2](UPDATE.md) (31 December 2026):** the installer now has an **updater**: **Check for updates** brings an installed setup to the newest version and keeps your own changes. Also fixes for German SQL Servers, the bag window, the login fields and dead targets, and a boss fight channel for GMs (`/bosslog`). **[Get version 1.2](UPDATE.md#-get-it)**.
+>
+> **[Update 1.1](UPDATE.md#update-11-work-in-progress) (work in progress, 26 December 2026):** new world zones and instances, object size and new handles in the World Editor, real HP in the tooltip, and the **[login scene creator](#-login-scene-creator-animated-camera-flight)** explained with pictures. The new zones, NPC placements, quests and boss fights are **not final**: placements are not perfect, portals are often missing ([how to add them](PORTALS.md)) and boss fights have to be finished by hand. 
 
 ## ✦ What this is
 
@@ -89,7 +91,7 @@ flowchart LR
 <details>
 <summary><b>Good to know about the installer</b></summary>
 
-- **Version 1.0 is already installed?** Start the new exe and click **Choose content …**, see [Update 1.1](UPDATE.md#-get-it).
+- **Version 1.0 or 1.1 is already installed?** Start the new exe and click **Check for updates**, see [Update 1.2](UPDATE.md#-get-it).
 - **Update 1.1 is one tick on the settings page** (on by default). If it cannot be installed, for example without a connection to the patch server, the game still works and you can add it later.
 - Every download part is checked (size and SHA-256) **before** anything is unpacked. If a part is broken, the installer names the file to download again.
 - The database passwords are random and are written to `C:\Runewaker\Server\ServerInstall-Passwords.txt`. Keep that file private.
