@@ -209,7 +209,7 @@ end
 - The arrival position is the same for all three difficulties, because they use the same map.
 - **Place the exit three times**, once in every one of the three zones. They have separate object lists.
 - A dungeon without difficulties: use `MyPortal_Go( player , 257 , -1 , … )`. The room `-1` opens an instance.
-- One portal with a list of destinations: see `Z221_MirrorGate_Init` in [`Z221_MirrorWorld3.lua`](update-1.1/new-files/Resource/luascript/Z221_MirrorWorld3.lua). It is the portal to the Mirror Worlds in Varanas.
+- One portal with a list of destinations: see `Z221_MirrorGate_Init` in [`Z221_MirrorWorld3.lua`](updates/1.1/new-files/Resource/luascript/Z221_MirrorWorld3.lua). It is the portal to the Mirror Worlds in Varanas.
 
 ### Example: the missing door to Vale of Rites (zones 178, 179, 180)
 

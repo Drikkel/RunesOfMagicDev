@@ -300,7 +300,7 @@ Creator Søul includes a tool to build your **own animated login screen**. Take 
 Everything is saved in one small text file: `Resource\wdb\login\loginscene.ini`. You can copy it as a backup or share it; the map it uses must exist on the other PC.
 
 > [!TIP]
-> **No models in the view?** Creator Søul reads loose files, but most models are packed in `Resource\fdb`. [`UnpackResources.py`](update-1.1/new-files/SourceCodeVS2019/Tools/CreatorStudio40Standalone/UnpackResources.py) unpacks them into a separate folder (needs Python 3 and up to 30 GB). Copy `model`, `texture`, `motion` and `wdb` from the game folder over it, and select it with **File > Choose resource folder…** The export then goes into that folder, so copy `wdb\login\loginscene.ini` back into the game folder.
+> **No models in the view?** Creator Søul reads loose files, but most models are packed in `Resource\fdb`. [`UnpackResources.py`](updates/1.1/new-files/SourceCodeVS2019/Tools/CreatorStudio40Standalone/UnpackResources.py) unpacks them into a separate folder (needs Python 3 and up to 30 GB). Copy `model`, `texture`, `motion` and `wdb` from the game folder over it, and select it with **File > Choose resource folder…** The export then goes into that folder, so copy `wdb\login\loginscene.ini` back into the game folder.
 
 ---
 

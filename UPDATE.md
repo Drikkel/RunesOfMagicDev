@@ -22,6 +22,8 @@ In `C:\Runewaker\ServerInstall.exe` click **Check for updates**, then **Install 
 
 <p align="center"><img src="docs/objectsoul-quest-chain.png" alt="Object Søul quest chain map" width="100%"><br><sub>Object Søul: quest chain map</sub></p>
 
+All 3,446 files of the update, compared with the v1.0 package: [`updates/1.2.1/changed-files.csv`](updates/1.2.1/changed-files.csv).
+
 ## ⚠ Known problems of 1.2.1
 
 - The quest class and title conditions are not checked by the server (it was never finished in the original code). Object Søul says so next to the fields.
@@ -166,7 +168,7 @@ The number of placed NPCs, monsters and objects per zone. **See the warning at t
 
 ## 📊 Version diff: v1.0 → now
 
-Compared file by file with the published v1.0 package (113,922 entries, by checksum). Log files, build output and personal settings are left out. The complete list: [`changed-files.csv`](update-1.1/changed-files.csv).
+Compared file by file with the published v1.0 package (113,922 entries, by checksum). Log files, build output and personal settings are left out. The complete list: [`changed-files.csv`](updates/1.1/changed-files.csv).
 
 | Folder | New | Changed | What it is |
 |---|---:|---:|---|
@@ -190,7 +192,7 @@ Compared file by file with the published v1.0 package (113,922 entries, by check
 | `SourceCodeVS2019/Tools` | 29 | 13 | Tools source |
 | **Total** | **2035** | **151** | |
 
-**Source code** ([`source.patch`](update-1.1/source.patch), 38 files, +1,913 / −505 lines):
+**Source code** ([`source.patch`](updates/1.1/source.patch), 38 files, +1,913 / −505 lines):
 
 ```diff
   Resource/interface/addons/WorldEditor/BossForge.lua
@@ -295,7 +297,7 @@ Compared file by file with the published v1.0 package (113,922 entries, by check
 - 1 lines
 ```
 
-New files are in [`update-1.1/new-files`](update-1.1/new-files): the World Editor handles and its English texts, 36 server Lua scripts (zones, quests, boss fights), the zone filling tools and the new installer parts.
+New files are in [`updates/1.1/new-files`](updates/1.1/new-files): the World Editor handles and its English texts, 36 server Lua scripts (zones, quests, boss fights), the zone filling tools and the new installer parts.
 
 ## 🧩 Build it yourself
 
@@ -306,11 +308,11 @@ You need the v1.0 developer folder and [Git](https://git-scm.com). **Make a back
 ```bat
 rem Source code
 cd /d C:\RunesOfMagicDev
-git -c core.autocrlf=false apply --include="SourceCodeVS2019/*" C:\path\to\update-1.1\source.patch
+git -c core.autocrlf=false apply --include="SourceCodeVS2019/*" C:\path\to\updates\1.1\source.patch
 
 rem Lua and interface
 cd /d C:\Runewaker
-git -c core.autocrlf=false apply --include="Resource/*" C:\path\to\update-1.1\source.patch
+git -c core.autocrlf=false apply --include="Resource/*" C:\path\to\updates\1.1\source.patch
 ```
 
 Then copy `new-files\SourceCodeVS2019` into `C:\RunesOfMagicDev` and `new-files\Resource` into `C:\Runewaker`, and build the client, the zone server and Creator Søul as described in the [documentation](DOCUMENTATION.md). The zones, NPCs and quests themselves come from the installer: without them, the scripts for the new zones have nothing to work with.
